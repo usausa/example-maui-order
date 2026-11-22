@@ -14,6 +14,7 @@ paths:
 - どの端末のアプリでも同じもの (起動の準備 `StartupState`、ビジーオーバーレイ `ShellProperty`、長押しの時間 `AppGestures`) は、アプリごとにコピーせずに `TableOrder.Terminal` に置く
 - メニューの出し分け (出せる条件のルール) は `TableOrder.Terminal` の `MenuAvailability` で判定し (時刻は店舗の現地時刻、人数は来店の子ども)、アプリごとに判定をコピーしない
 - 使わない部品 (フォーカスの移動、入力のフィルタ、角丸、選択の添付プロパティ、使わない端末の値) を共通の部品に残さない (規則に反する部品を新しい画面が使えないように)
+- テンプレートに合わせて足した部品 (`ValidationOption` など) は、規則に反しなければ、画面で使っていなくても残す
 - 共通の部品は `AddTerminalComponents` で登録し、お客様の画面の部品はお客様が触る端末 (テーブル端末、受付機) だけが `AddCustomerComponents` で登録する
 - ソース生成の DI がファクトリを作れるように、共通の部品の型をアプリの `GeneratedFactory` に足す
 - 共通の部品からアプリの型を参照しない

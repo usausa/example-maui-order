@@ -6,8 +6,6 @@
     <RootNamespace>TableOrder.TableApp</RootNamespace>
     <UseMaui>true</UseMaui>
     <SingleProject>true</SingleProject>
-    <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
-    <MauiStrictXamlCompilation>true</MauiStrictXamlCompilation>
 
     <!-- 画面の文言は日本語を既定 (AppResources.resx) にし、英語を AppResources.en.resx に置く -->
     <NeutralLanguage>ja</NeutralLanguage>
