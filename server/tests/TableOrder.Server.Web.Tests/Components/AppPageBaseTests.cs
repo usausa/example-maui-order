@@ -104,7 +104,7 @@ public sealed class AppPageBaseTests
     public void CancellationTokenIsCanceledWhenDisposed()
     {
         // Arrange
-        using var page = new TestPage();
+        var page = new TestPage();
         var token = page.Token;
 
         // Act
