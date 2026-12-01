@@ -15,7 +15,7 @@
             <MudTextField T="string" @bind-Value="addName" Label="名前" MaxLength="@AdminUserService.MaxNameLength" />
         </MudItem>
         <MudItem xs="12" sm="2" Class="d-flex align-center">
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="AddAsync">追加</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="IsBusy" OnClick="AddAsync">追加</MudButton>
         </MudItem>
     </MudGrid>
     @if (issued is not null)
@@ -62,21 +62,21 @@
                             </MudItem>
                         </MudGrid>
                         <div class="d-flex gap-2 mt-4 flex-wrap">
-                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">保存</MudButton>
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="IsBusy" OnClick="SaveAsync">保存</MudButton>
                             <MudButton OnClick="CancelEdit">キャンセル</MudButton>
                             <MudSpacer />
-                            <MudButton Variant="Variant.Outlined" OnClick="ResetPasswordAsync">仮パスワードを再発行</MudButton>
+                            <MudButton Variant="Variant.Outlined" Disabled="IsBusy" OnClick="ResetPasswordAsync">仮パスワードを再発行</MudButton>
                             @if (context.TwoFactorEnabled)
                             {
-                                <MudButton Variant="Variant.Outlined" OnClick="ResetTwoFactorAsync">多要素認証を解除</MudButton>
+                                <MudButton Variant="Variant.Outlined" Disabled="IsBusy" OnClick="ResetTwoFactorAsync">多要素認証を解除</MudButton>
                             }
                             @if (context.IsActive)
                             {
-                                <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="context.Id == Scope.UserId" OnClick="() => SetActiveAsync(false)">停止</MudButton>
+                                <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="@(!CanStop(context))" OnClick="() => SetActiveAsync(false)">停止</MudButton>
                             }
                             else
                             {
-                                <MudButton Variant="Variant.Outlined" OnClick="() => SetActiveAsync(true)">再開</MudButton>
+                                <MudButton Variant="Variant.Outlined" Disabled="IsBusy" OnClick="() => SetActiveAsync(true)">再開</MudButton>
                             }
                         </div>
                     </td>

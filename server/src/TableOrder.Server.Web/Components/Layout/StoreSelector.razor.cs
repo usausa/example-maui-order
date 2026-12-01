@@ -6,7 +6,7 @@ using TableOrder.Server.Web.Application.Context;
 
 // 管理画面で扱うテナントと店舗を選ぶ (選んだものは回線の間だけ覚える)
 // 運営者はテナントを選び、テナントの利用者は自分のテナントの店舗 (店舗担当者は受け持つ店舗) から選ぶ
-public sealed partial class StoreSelector : IDisposable
+public sealed partial class StoreSelector
 {
     private List<TenantEntity> tenants = [];
 
@@ -40,7 +40,15 @@ public sealed partial class StoreSelector : IDisposable
         }
     }
 
-    public void Dispose() => Selection.ChoicesChanged -= OnChoicesChanged;
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Selection.ChoicesChanged -= OnChoicesChanged;
+        }
+
+        base.Dispose(disposing);
+    }
 
     // テナントや店舗を足したら一覧を読み直す (画面の操作の中から呼ばれるので、文脈を始め直す)
     private void OnChoicesChanged(object? sender, EventArgs e) =>
@@ -54,11 +62,11 @@ public sealed partial class StoreSelector : IDisposable
     {
         if (Scope.IsOperator)
         {
-            tenants = await TenantService.GetAllAsync(CancellationToken.None);
+            tenants = await TenantService.GetAllAsync(CancellationToken);
         }
         else if (Scope.TenantId is { } own)
         {
-            tenants = await TenantService.GetAsync(own, CancellationToken.None) is { } tenant ? [tenant] : [];
+            tenants = await TenantService.GetAsync(own, CancellationToken) is { } tenant ? [tenant] : [];
         }
     }
 
@@ -71,7 +79,7 @@ public sealed partial class StoreSelector : IDisposable
     private void SelectStore(Guid? storeId) => Selection.Select(Selection.TenantId, storeId);
 
     private async Task<List<StoreEntity>> LoadStoresAsync(Guid tenantId) =>
-        (await TenantService.GetStoreAllAsync(tenantId, CancellationToken.None))
+        (await TenantService.GetStoreAllAsync(tenantId, CancellationToken))
             .Where(x => Scope.CanUseStore(tenantId, x.Id))
             .ToList();
 }

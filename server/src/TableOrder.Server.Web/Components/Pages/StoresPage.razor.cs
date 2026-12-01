@@ -8,7 +8,7 @@ using TableOrder.Server.Web.Application.Context;
 using TableOrder.Server.Web.Components.Parts;
 
 // 店舗の管理 (選んだテナントの店舗の一覧、追加、基本の変更、使わなくする)。運営者とテナント管理者だけが開ける
-public sealed partial class StoresPage : IDisposable
+public sealed partial class StoresPage
 {
     private List<StoreEntity> stores = [];
 
@@ -44,7 +44,15 @@ public sealed partial class StoresPage : IDisposable
         return LoadAsync();
     }
 
-    public void Dispose() => Selection.Changed -= OnSelectionChanged;
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Selection.Changed -= OnSelectionChanged;
+        }
+
+        base.Dispose(disposing);
+    }
 
     // テナントを選び直したら、前のテナントの店舗を指す入力 (写す店舗) を消して読み直す (店舗の選択の操作の中から呼ばれるので、文脈を始め直す)
     private void OnSelectionChanged(object? sender, EventArgs e) =>
@@ -54,32 +62,34 @@ public sealed partial class StoresPage : IDisposable
             return LoadAsync();
         });
 
-    private async Task LoadAsync()
-    {
-        editing = null;
-        stores = Selection.TenantId is null ? [] : await StoreSetupService.GetListAsync(CancellationToken.None);
-    }
+    private Task LoadAsync() =>
+        LoadAsync(async () =>
+        {
+            editing = null;
+            stores = Selection.TenantId is null ? [] : await StoreSetupService.GetListAsync(CancellationToken);
+        });
 
     //--------------------------------------------------------------------------------
     // Store
     //--------------------------------------------------------------------------------
 
     // 写す店舗がなければ、サンプルのメニューを入れる (外部の連携でメニューを公開するまでの仮)
-    private async Task AddAsync()
-    {
-        var sampleMenu = await DatabaseService.ReadSampleMenuAsync(AssetPaths.SampleMenu, CancellationToken.None);
-        var result = await StoreSetupService.AddAsync(addForm.ToBasics(), addForm.StaffPin, addForm.SourceStoreId, sampleMenu, CancellationToken.None);
-        if (!result.Succeeded)
+    private Task AddAsync() =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            Snackbar.Add(AdminNames.ErrorMessage(result.Error), Severity.Error);
-            return;
-        }
+            var sampleMenu = await DatabaseService.ReadSampleMenuAsync(AssetPaths.SampleMenu, CancellationToken.None);
+            var result = await StoreSetupService.AddAsync(addForm.ToBasics(), addForm.StaffPin, addForm.SourceStoreId, sampleMenu, CancellationToken.None);
+            if (!result.Succeeded)
+            {
+                Snackbar.Add(AdminNames.ErrorMessage(result.Error), Severity.Error);
+                return;
+            }
 
-        Snackbar.Add($"{result.Value.Name.Ja} を追加しました", Severity.Success);
-        addForm = new StoreForm();
-        await LoadAsync();
-        Selection.NotifyChoicesChanged();
-    }
+            Snackbar.Add($"{result.Value.Name.Ja} を追加しました", Severity.Success);
+            addForm = new StoreForm();
+            await LoadAsync();
+            Selection.NotifyChoicesChanged();
+        }));
 
     private void Edit(StoreEntity store)
     {
@@ -89,49 +99,51 @@ public sealed partial class StoresPage : IDisposable
 
     private void CancelEdit() => editing = null;
 
-    private async Task SaveAsync()
-    {
-        if (editing is not { } store)
+    private Task SaveAsync() =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            return;
-        }
-
-        var error = await StoreSetupService.UpdateAsync(store.Id, editForm.ToBasics(), store.Version, CancellationToken.None);
-        if (error is not null)
-        {
-            Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
-            return;
-        }
-
-        Snackbar.Add($"{editForm.NameJa.Trim()} を変更しました", Severity.Success);
-        await LoadAsync();
-        Selection.NotifyChoicesChanged();
-    }
-
-    private async Task SetActiveAsync(bool isActive)
-    {
-        if (editing is not { } store)
-        {
-            return;
-        }
-
-        if (!isActive)
-        {
-            if (!await DialogService.ConfirmAsync("店舗の利用停止", $"{store.Name.Ja} を利用停止しますか？ 端末を新しく登録できなくなります", "利用停止"))
+            if (editing is not { } store)
             {
                 return;
             }
-        }
 
-        var error = await StoreSetupService.SetActiveAsync(store.Id, isActive, store.Version, CancellationToken.None);
-        if (error is not null)
+            var error = await StoreSetupService.UpdateAsync(store.Id, editForm.ToBasics(), store.Version, CancellationToken.None);
+            if (error is not null)
+            {
+                Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
+                return;
+            }
+
+            Snackbar.Add($"{editForm.NameJa.Trim()} を変更しました", Severity.Success);
+            await LoadAsync();
+            Selection.NotifyChoicesChanged();
+        }));
+
+    private Task SetActiveAsync(bool isActive) =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
-            return;
-        }
+            if (editing is not { } store)
+            {
+                return;
+            }
 
-        Snackbar.Add(isActive ? $"{store.Name.Ja} の利用を再開しました" : $"{store.Name.Ja} を利用停止しました", Severity.Success);
-        await LoadAsync();
-        Selection.NotifyChoicesChanged();
-    }
+            if (!isActive)
+            {
+                if (!await DialogService.ConfirmAsync("店舗の利用停止", $"{store.Name.Ja} を利用停止しますか？ 端末を新しく登録できなくなります", "利用停止"))
+                {
+                    return;
+                }
+            }
+
+            var error = await StoreSetupService.SetActiveAsync(store.Id, isActive, store.Version, CancellationToken.None);
+            if (error is not null)
+            {
+                Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
+                return;
+            }
+
+            Snackbar.Add(isActive ? $"{store.Name.Ja} の利用を再開しました" : $"{store.Name.Ja} を利用停止しました", Severity.Success);
+            await LoadAsync();
+            Selection.NotifyChoicesChanged();
+        }));
 }

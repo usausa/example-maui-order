@@ -10,7 +10,7 @@ using TableOrder.Server.Web.Application.Context;
 
 // テナントの利用者の管理 (選んだテナントの利用者の一覧、追加、役割と受け持つ店舗の変更、仮のパスワード、多要素を外す、止める)
 // 仮のパスワードはこの画面で作ってハッシュにし、平文は出した直後に一度だけ見せる
-public sealed partial class UsersPage : IDisposable
+public sealed partial class UsersPage
 {
     private static readonly AdminRole[] Roles = [AdminRole.TenantAdmin, AdminRole.StoreStaff];
 
@@ -74,7 +74,15 @@ public sealed partial class UsersPage : IDisposable
         return LoadAsync();
     }
 
-    public void Dispose() => Selection.Changed -= OnSelectionChanged;
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Selection.Changed -= OnSelectionChanged;
+        }
+
+        base.Dispose(disposing);
+    }
 
     // テナントを選び直したら、出した仮のパスワードと前のテナントの店舗を指す入力 (受け持つ店舗) を消して読み直す (店舗の選択の操作の中から呼ばれるので、文脈を始め直す)
     private void OnSelectionChanged(object? sender, EventArgs e) =>
@@ -85,26 +93,27 @@ public sealed partial class UsersPage : IDisposable
             return LoadAsync();
         });
 
-    private async Task LoadAsync()
-    {
-        editing = null;
-        if (Selection.TenantId is not { } tenantId)
+    private Task LoadAsync() =>
+        LoadAsync(async () =>
         {
-            users = [];
-            stores = [];
-            return;
-        }
+            editing = null;
+            if (Selection.TenantId is not { } tenantId)
+            {
+                users = [];
+                stores = [];
+                return;
+            }
 
-        stores = await TenantService.GetStoreAllAsync(tenantId, CancellationToken.None);
-        users = await AdminUserService.GetListAsync(CancellationToken.None);
-    }
+            stores = await TenantService.GetStoreAllAsync(tenantId, CancellationToken);
+            users = await AdminUserService.GetListAsync(CancellationToken);
+        });
 
     //--------------------------------------------------------------------------------
     // Add
     //--------------------------------------------------------------------------------
 
     private Task AddAsync() =>
-        RunOnceAsync(async () =>
+        RunAsync(() => WriteAsync(async () =>
         {
             var password = TemporaryPassword.Create();
             var result = await AdminUserService.AddAsync(
@@ -122,7 +131,7 @@ public sealed partial class UsersPage : IDisposable
             addName = string.Empty;
             addStoreIds = [];
             await LoadAsync();
-        });
+        }));
 
     //--------------------------------------------------------------------------------
     // Edit
@@ -140,85 +149,91 @@ public sealed partial class UsersPage : IDisposable
 
     private bool IsSelf(AdminUserListItem item) => item.User.Id == Scope.UserId;
 
-    private async Task SaveAsync()
-    {
-        if (editing is not { } item)
+    private bool CanStop(AdminUserListItem item) => !IsBusy && !IsSelf(item);
+
+    private Task SaveAsync() =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            return;
-        }
+            if (editing is not { } item)
+            {
+                return;
+            }
 
-        var error = await AdminUserService.UpdateAsync(item.User.Id, editName, editRole, editStoreIds.ToList(), item.User.Version, Scope.UserId, CancellationToken.None);
-        if (error is not null)
+            var error = await AdminUserService.UpdateAsync(item.User.Id, editName, editRole, editStoreIds.ToList(), item.User.Version, Scope.UserId, CancellationToken.None);
+            if (error is not null)
+            {
+                Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
+                return;
+            }
+
+            Snackbar.Add($"{editName.Trim()} を変更しました", Severity.Success);
+            await LoadAsync();
+        }));
+
+    private Task ResetPasswordAsync() =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
-            return;
-        }
+            if (editing is not { } item ||
+                !await DialogService.ConfirmAsync("仮パスワードの再発行", $"{item.User.Name} の仮パスワードを再発行しますか？ 現在のパスワードは使えなくなります", "再発行"))
+            {
+                return;
+            }
 
-        Snackbar.Add($"{editName.Trim()} を変更しました", Severity.Success);
-        await LoadAsync();
-    }
+            var password = TemporaryPassword.Create();
+            var error = await AdminUserService.ResetPasswordAsync(item.User.Id, UserManager.PasswordHasher.HashPassword(new AdminUserEntity(), password), CancellationToken.None);
+            if (error is not null)
+            {
+                Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
+                return;
+            }
 
-    private async Task ResetPasswordAsync()
-    {
-        if (editing is not { } item ||
-            !await DialogService.ConfirmAsync("仮パスワードの再発行", $"{item.User.Name} の仮パスワードを再発行しますか？ 現在のパスワードは使えなくなります", "再発行"))
+            issued = new IssuedPassword(item.User.Email, password);
+            await LoadAsync();
+        }));
+
+    private Task ResetTwoFactorAsync() =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            return;
-        }
+            if (editing is not { } item ||
+                !await DialogService.ConfirmAsync("多要素認証の解除", $"{item.User.Name} の多要素認証を解除しますか？ パスワードだけでサインインできるようになります", "解除"))
+            {
+                return;
+            }
 
-        var password = TemporaryPassword.Create();
-        var error = await AdminUserService.ResetPasswordAsync(item.User.Id, UserManager.PasswordHasher.HashPassword(new AdminUserEntity(), password), CancellationToken.None);
-        if (error is not null)
+            var error = await AdminUserService.ResetTwoFactorAsync(item.User.Id, CancellationToken.None);
+            if (error is not null)
+            {
+                Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
+                return;
+            }
+
+            Snackbar.Add($"{item.User.Name} の多要素認証を解除しました", Severity.Success);
+            await LoadAsync();
+        }));
+
+    private Task SetActiveAsync(bool isActive) =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
-            return;
-        }
+            if (editing is not { } item)
+            {
+                return;
+            }
 
-        issued = new IssuedPassword(item.User.Email, password);
-        await LoadAsync();
-    }
+            if (!isActive && !await DialogService.ConfirmAsync("利用者の停止", $"{item.User.Name} を停止しますか？ サインインできなくなります", "停止"))
+            {
+                return;
+            }
 
-    private async Task ResetTwoFactorAsync()
-    {
-        if (editing is not { } item ||
-            !await DialogService.ConfirmAsync("多要素認証の解除", $"{item.User.Name} の多要素認証を解除しますか？ パスワードだけでサインインできるようになります", "解除"))
-        {
-            return;
-        }
+            var error = await AdminUserService.SetActiveAsync(item.User.Id, isActive, item.User.Version, Scope.UserId, CancellationToken.None);
+            if (error is not null)
+            {
+                Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
+                return;
+            }
 
-        var error = await AdminUserService.ResetTwoFactorAsync(item.User.Id, CancellationToken.None);
-        if (error is not null)
-        {
-            Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
-            return;
-        }
-
-        Snackbar.Add($"{item.User.Name} の多要素認証を解除しました", Severity.Success);
-        await LoadAsync();
-    }
-
-    private async Task SetActiveAsync(bool isActive)
-    {
-        if (editing is not { } item)
-        {
-            return;
-        }
-
-        if (!isActive && !await DialogService.ConfirmAsync("利用者の停止", $"{item.User.Name} を停止しますか？ サインインできなくなります", "停止"))
-        {
-            return;
-        }
-
-        var error = await AdminUserService.SetActiveAsync(item.User.Id, isActive, item.User.Version, Scope.UserId, CancellationToken.None);
-        if (error is not null)
-        {
-            Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
-            return;
-        }
-
-        Snackbar.Add(isActive ? $"{item.User.Name} を再開しました" : $"{item.User.Name} を停止しました", Severity.Success);
-        await LoadAsync();
-    }
+            Snackbar.Add(isActive ? $"{item.User.Name} を再開しました" : $"{item.User.Name} を停止しました", Severity.Success);
+            await LoadAsync();
+        }));
 
     //--------------------------------------------------------------------------------
     // Display

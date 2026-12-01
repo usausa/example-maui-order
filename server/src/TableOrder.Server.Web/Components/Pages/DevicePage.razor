@@ -45,7 +45,7 @@ else
                 </MudItem>
             }
             <MudItem xs="12" sm="2" Class="d-flex align-center">
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="IssueAsync">発行</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="IsBusy" OnClick="IssueAsync">発行</MudButton>
             </MudItem>
         </MudGrid>
         @if (issued is not null)
@@ -74,7 +74,7 @@ else
                 <MudNumericField T="int" @bind-Value="tokenDays" Label="有効期間 (日)" Min="1" Max="@DeviceEnrollmentService.MaxTokenDays" />
             </MudItem>
             <MudItem xs="12" sm="2" Class="d-flex align-center">
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="IssueTokenAsync">発行</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="IsBusy" OnClick="IssueTokenAsync">発行</MudButton>
             </MudItem>
         </MudGrid>
         @if (issuedToken is not null)
@@ -111,7 +111,7 @@ else
                 <MudTd>
                     @if (IsUsable(context))
                     {
-                        <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => RevokeTokenAsync(context)">取消</MudButton>
+                        <MudButton Size="Size.Small" Color="Color.Error" Disabled="IsBusy" OnClick="() => RevokeTokenAsync(context)">取消</MudButton>
                     }
                 </MudTd>
             </RowTemplate>
@@ -195,10 +195,10 @@ else
                                 }
                             </MudGrid>
                             <div class="d-flex gap-2 mt-4">
-                                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">保存</MudButton>
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="IsBusy" OnClick="SaveAsync">保存</MudButton>
                                 <MudButton OnClick="CancelEdit">キャンセル</MudButton>
                                 <MudSpacer />
-                                <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="RevokeAsync">無効化</MudButton>
+                                <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="IsBusy" OnClick="RevokeAsync">無効化</MudButton>
                             </div>
                         </td>
                     </MudTr>

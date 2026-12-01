@@ -23,7 +23,7 @@ else
                 <MudNumericField T="int" @bind-Value="addCapacity" Label="席数" Min="1" Max="@TableSetupService.MaxCapacity" />
             </MudItem>
             <MudItem xs="12" sm="2" Class="d-flex align-center">
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AddAsync">追加</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="IsBusy" OnClick="AddAsync">追加</MudButton>
             </MudItem>
         </MudGrid>
     </MudPaper>
@@ -75,16 +75,16 @@ else
                                 </MudItem>
                             </MudGrid>
                             <div class="d-flex gap-2 mt-4">
-                                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">保存</MudButton>
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="IsBusy" OnClick="SaveAsync">保存</MudButton>
                                 <MudButton OnClick="CancelEdit">キャンセル</MudButton>
                                 <MudSpacer />
                                 @if (context.IsActive)
                                 {
-                                    <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => SetActiveAsync(false)">利用停止</MudButton>
+                                    <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="IsBusy" OnClick="() => SetActiveAsync(false)">利用停止</MudButton>
                                 }
                                 else
                                 {
-                                    <MudButton Variant="Variant.Outlined" OnClick="() => SetActiveAsync(true)">利用再開</MudButton>
+                                    <MudButton Variant="Variant.Outlined" Disabled="IsBusy" OnClick="() => SetActiveAsync(true)">利用再開</MudButton>
                                 }
                             </div>
                         </td>

@@ -9,7 +9,7 @@ using TableOrder.Contract.Stores;
 using TableOrder.Server.Web.Application.Context;
 
 // 端末の管理 (選んだ店舗の端末の一覧、ペアリングコードと登録トークンの発行、登録トークンの取り消し、置き場所の割り当てと名前の変更、無効化)
-public sealed partial class DevicePage : IDisposable
+public sealed partial class DevicePage
 {
     private static readonly DeviceKind[] Kinds = [DeviceKind.Table, DeviceKind.Hall, DeviceKind.Kitchen, DeviceKind.Reception];
 
@@ -85,7 +85,15 @@ public sealed partial class DevicePage : IDisposable
         return LoadAsync();
     }
 
-    public void Dispose() => Selection.Changed -= OnSelectionChanged;
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Selection.Changed -= OnSelectionChanged;
+        }
+
+        base.Dispose(disposing);
+    }
 
     // 店舗を選び直したら、出したコードとトークンと選んだ置き場所を消して読み直す (店舗の選択の操作の中から呼ばれるので、文脈を始め直す)
     private void OnSelectionChanged(object? sender, EventArgs e) =>
@@ -97,25 +105,26 @@ public sealed partial class DevicePage : IDisposable
             return LoadAsync();
         });
 
-    // 読み直すと変更の欄を閉じる (出したペアリングコードと登録トークンは、端末と EMM に入れ終えるまで出しておく)
-    private async Task LoadAsync()
-    {
-        editing = null;
-        if (Selection.StoreId is null)
+    // 再読み込みすると変更の欄を閉じる (出したペアリングコードと登録トークンは、端末と EMM に入れ終えるまで出しておく)
+    private Task LoadAsync() =>
+        LoadAsync(async () =>
         {
-            devices = [];
-            tables = [];
-            stations = [];
-            tokens = [];
-            return;
-        }
+            editing = null;
+            if (Selection.StoreId is null)
+            {
+                devices = [];
+                tables = [];
+                stations = [];
+                tokens = [];
+                return;
+            }
 
-        timeZone = (await StoreService.GetStoreAsync(CancellationToken.None))?.TimeZone ?? string.Empty;
-        devices = await DeviceService.GetSummaryListAsync(CancellationToken.None);
-        tables = (await StoreService.GetTablesAsync(null, CancellationToken.None)).Value?.Items.ToList() ?? [];
-        stations = await DeviceService.GetStationListAsync(CancellationToken.None);
-        tokens = await EnrollmentService.GetTokenListAsync(CancellationToken.None);
-    }
+            timeZone = (await StoreService.GetStoreAsync(CancellationToken))?.TimeZone ?? string.Empty;
+            devices = await DeviceService.GetSummaryListAsync(CancellationToken);
+            tables = (await StoreService.GetTablesAsync(null, CancellationToken)).Value?.Items.ToList() ?? [];
+            stations = await DeviceService.GetStationListAsync(CancellationToken);
+            tokens = await EnrollmentService.GetTokenListAsync(CancellationToken);
+        });
 
     //--------------------------------------------------------------------------------
     // Pairing code
@@ -129,7 +138,7 @@ public sealed partial class DevicePage : IDisposable
     }
 
     private Task IssueAsync() =>
-        RunOnceAsync(async () =>
+        RunAsync(() => WriteAsync(async () =>
         {
             var result = await EnrollmentService.IssuePairingCodeAsync(
                 issueKind,
@@ -143,14 +152,14 @@ public sealed partial class DevicePage : IDisposable
             }
 
             issued = result.Value;
-        });
+        }));
 
     //--------------------------------------------------------------------------------
     // Enrollment token
     //--------------------------------------------------------------------------------
 
     private Task IssueTokenAsync() =>
-        RunOnceAsync(async () =>
+        RunAsync(() => WriteAsync(async () =>
         {
             var result = await EnrollmentService.IssueEnrollmentTokenAsync(tokenKind, tokenMaxUses, tokenDays, CancellationToken.None);
             if (!result.Succeeded)
@@ -161,34 +170,35 @@ public sealed partial class DevicePage : IDisposable
 
             issuedToken = result.Value;
             tokens = await EnrollmentService.GetTokenListAsync(CancellationToken.None);
-        });
+        }));
 
     // 取り消すと、それからの登録を断る (登録した端末はそのまま)。出したばかりのトークンなら、見せている値も消す
-    private async Task RevokeTokenAsync(DeviceEnrollmentEntity token)
-    {
-        if (!await DialogService.ConfirmAsync(
-            "登録トークンの取消",
-            $"{FormatTime(token.CreatedAt)} に発行した{AdminNames.DeviceKindName(token.Kind)}の登録トークンを取り消しますか？ 登録済みの端末はそのまま使えます",
-            "取消"))
+    private Task RevokeTokenAsync(DeviceEnrollmentEntity token) =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            return;
-        }
+            if (!await DialogService.ConfirmAsync(
+                "登録トークンの取消",
+                $"{FormatTime(token.CreatedAt)} に発行した{AdminNames.DeviceKindName(token.Kind)}の登録トークンを取り消しますか？ 登録済みの端末はそのまま使えます",
+                "取消"))
+            {
+                return;
+            }
 
-        var error = await EnrollmentService.RevokeTokenAsync(token.Id, CancellationToken.None);
-        if (error is not null)
-        {
-            Snackbar.Add(ErrorMessage(error), Severity.Error);
-            return;
-        }
+            var error = await EnrollmentService.RevokeTokenAsync(token.Id, CancellationToken.None);
+            if (error is not null)
+            {
+                Snackbar.Add(ErrorMessage(error), Severity.Error);
+                return;
+            }
 
-        if (issuedToken?.Id == token.Id)
-        {
-            issuedToken = null;
-        }
+            if (issuedToken?.Id == token.Id)
+            {
+                issuedToken = null;
+            }
 
-        Snackbar.Add("登録トークンを取り消しました", Severity.Success);
-        tokens = await EnrollmentService.GetTokenListAsync(CancellationToken.None);
-    }
+            Snackbar.Add("登録トークンを取り消しました", Severity.Success);
+            tokens = await EnrollmentService.GetTokenListAsync(CancellationToken.None);
+        }));
 
     //--------------------------------------------------------------------------------
     // Device
@@ -204,52 +214,54 @@ public sealed partial class DevicePage : IDisposable
 
     private void CancelEdit() => editing = null;
 
-    private async Task SaveAsync()
-    {
-        if (editing is not { } item)
+    private Task SaveAsync() =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            return;
-        }
+            if (editing is not { } item)
+            {
+                return;
+            }
 
-        var error = await DeviceService.UpdateAsync(
-            item.Device.Id,
-            editName,
-            item.Device.Kind == DeviceKind.Table ? editTableId : null,
-            item.Device.Kind == DeviceKind.Kitchen ? editStationIds.ToList() : [],
-            item.Device.Version,
-            CancellationToken.None);
-        if (error is not null)
+            var error = await DeviceService.UpdateAsync(
+                item.Device.Id,
+                editName,
+                item.Device.Kind == DeviceKind.Table ? editTableId : null,
+                item.Device.Kind == DeviceKind.Kitchen ? editStationIds.ToList() : [],
+                item.Device.Version,
+                CancellationToken.None);
+            if (error is not null)
+            {
+                Snackbar.Add(ErrorMessage(error), Severity.Error);
+                return;
+            }
+
+            Snackbar.Add($"{editName.Trim()} を変更しました", Severity.Success);
+            await LoadAsync();
+        }));
+
+    private Task RevokeAsync() =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            Snackbar.Add(ErrorMessage(error), Severity.Error);
-            return;
-        }
+            if (editing is not { } item)
+            {
+                return;
+            }
 
-        Snackbar.Add($"{editName.Trim()} を変更しました", Severity.Success);
-        await LoadAsync();
-    }
+            if (!await DialogService.ConfirmAsync("端末の無効化", $"{item.Device.Name} を無効化しますか？ 端末の登録は解除されます", "無効化"))
+            {
+                return;
+            }
 
-    private async Task RevokeAsync()
-    {
-        if (editing is not { } item)
-        {
-            return;
-        }
+            var error = await DeviceService.RevokeAsync(item.Device.Id, item.Device.Version, CancellationToken.None);
+            if (error is not null)
+            {
+                Snackbar.Add(ErrorMessage(error), Severity.Error);
+                return;
+            }
 
-        if (!await DialogService.ConfirmAsync("端末の無効化", $"{item.Device.Name} を無効化しますか？ 端末の登録は解除されます", "無効化"))
-        {
-            return;
-        }
-
-        var error = await DeviceService.RevokeAsync(item.Device.Id, item.Device.Version, CancellationToken.None);
-        if (error is not null)
-        {
-            Snackbar.Add(ErrorMessage(error), Severity.Error);
-            return;
-        }
-
-        Snackbar.Add($"{item.Device.Name} を無効化しました", Severity.Success);
-        await LoadAsync();
-    }
+            Snackbar.Add($"{item.Device.Name} を無効化しました", Severity.Success);
+            await LoadAsync();
+        }));
 
     //--------------------------------------------------------------------------------
     // Display

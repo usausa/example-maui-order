@@ -41,16 +41,17 @@ public sealed partial class TenantsPage
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    private async Task LoadAsync()
-    {
-        tenants = await TenantService.GetSummaryListAsync(CancellationToken.None);
-    }
+    private Task LoadAsync() =>
+        LoadAsync(async () =>
+        {
+            tenants = await TenantService.GetSummaryListAsync(CancellationToken);
+        });
 
     //--------------------------------------------------------------------------------
     // Tenant
     //--------------------------------------------------------------------------------
 
-    private Task AddAsync() => RunOnceAsync(AddCoreAsync);
+    private Task AddAsync() => RunAsync(() => WriteAsync(AddCoreAsync));
 
     private async Task AddCoreAsync()
     {
@@ -71,24 +72,25 @@ public sealed partial class TenantsPage
     }
 
     // 止めると、テナントの端末はトークンを断られて止まり、利用者はサインインできなくなる
-    private async Task SetSuspendedAsync(TenantSummaryEntity tenant, bool suspended)
-    {
-        if (!await DialogService.ConfirmAsync(
-            suspended ? "テナントの停止" : "テナントの再開",
-            suspended ? $"{tenant.Name} を停止しますか？ 端末と利用者が使えなくなります" : $"{tenant.Name} を再開しますか？",
-            suspended ? "停止" : "再開"))
+    private Task SetSuspendedAsync(TenantSummaryEntity tenant, bool suspended) =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            return;
-        }
+            if (!await DialogService.ConfirmAsync(
+                suspended ? "テナントの停止" : "テナントの再開",
+                suspended ? $"{tenant.Name} を停止しますか？ 端末と利用者が使えなくなります" : $"{tenant.Name} を再開しますか？",
+                suspended ? "停止" : "再開"))
+            {
+                return;
+            }
 
-        var error = await TenantService.SetSuspendedAsync(tenant.Id, suspended, tenant.Version, CancellationToken.None);
-        if (error is not null)
-        {
-            Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
-            return;
-        }
+            var error = await TenantService.SetSuspendedAsync(tenant.Id, suspended, tenant.Version, CancellationToken.None);
+            if (error is not null)
+            {
+                Snackbar.Add(AdminNames.ErrorMessage(error), Severity.Error);
+                return;
+            }
 
-        Snackbar.Add(suspended ? $"{tenant.Name} を停止しました" : $"{tenant.Name} を再開しました", Severity.Success);
-        await LoadAsync();
-    }
+            Snackbar.Add(suspended ? $"{tenant.Name} を停止しました" : $"{tenant.Name} を再開しました", Severity.Success);
+            await LoadAsync();
+        }));
 }

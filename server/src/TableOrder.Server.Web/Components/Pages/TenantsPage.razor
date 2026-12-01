@@ -21,7 +21,7 @@
             <MudTextField T="string" @bind-Value="addBrandEn" Label="チェーン名 (英語)" MaxLength="@Length.BrandName" />
         </MudItem>
         <MudItem xs="12" sm="2" Class="d-flex align-center">
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="AddAsync">登録</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="IsBusy" OnClick="AddAsync">登録</MudButton>
         </MudItem>
     </MudGrid>
 </MudPaper>
@@ -50,11 +50,11 @@
             <MudTd>
                 @if (context.Status == TenantStatus.Active)
                 {
-                    <MudButton Size="Size.Small" Color="Color.Error" OnClick="() => SetSuspendedAsync(context, true)">停止</MudButton>
+                    <MudButton Size="Size.Small" Color="Color.Error" Disabled="IsBusy" OnClick="() => SetSuspendedAsync(context, true)">停止</MudButton>
                 }
                 else if (context.Status == TenantStatus.Suspended)
                 {
-                    <MudButton Size="Size.Small" OnClick="() => SetSuspendedAsync(context, false)">再開</MudButton>
+                    <MudButton Size="Size.Small" Disabled="IsBusy" OnClick="() => SetSuspendedAsync(context, false)">再開</MudButton>
                 }
             </MudTd>
         </RowTemplate>

@@ -15,7 +15,7 @@ using TableOrder.Server.Web.Hubs;
 // 店内状況。選んだ店舗のテーブルと来店、選んだ来店の注文、呼び出し、品切れ、通知履歴を出し、店舗の通知を送るたびに読み直す
 // テーブルを押すと右の欄に来店を出し、ホール端末が使えないときは、そこで来店を開く・閉じる・取りやめる
 // (ホール端末と同じ VisitService を呼ぶので、テーブル端末には同じ通知が届く)
-public sealed partial class FloorPage : IDisposable
+public sealed partial class FloorPage
 {
     // 通知履歴に出す数
     private const int RecentEventCount = 20;
@@ -26,7 +26,7 @@ public sealed partial class FloorPage : IDisposable
     // 経過時間を出し直す間隔
     private static readonly TimeSpan ClockInterval = TimeSpan.FromSeconds(30);
 
-    private readonly CancellationTokenSource disposing = new();
+    private readonly CancellationTokenSource closing = new();
 
     private List<TableListResponseItem> tables = [];
 
@@ -103,13 +103,18 @@ public sealed partial class FloorPage : IDisposable
         return LoadAsync();
     }
 
-    public void Dispose()
+    protected override void Dispose(bool disposing)
     {
-        Selection.Changed -= OnSelectionChanged;
-        watcher?.Dispose();
-        clock?.Dispose();
-        disposing.Cancel();
-        disposing.Dispose();
+        if (disposing)
+        {
+            Selection.Changed -= OnSelectionChanged;
+            watcher?.Dispose();
+            clock?.Dispose();
+            closing.Cancel();
+            closing.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 
     // 店舗を選び直したら、見る店舗を替えて読み直す (店舗の選択の操作の中から呼ばれるので、文脈を始め直す)
@@ -137,12 +142,12 @@ public sealed partial class FloorPage : IDisposable
         }
     }
 
-    // 読み直す前に印を戻し、読み直す間に届いた通知でもう一度読み直す (変わったことを取りこぼさない)
+    // 再読み込みの前に印を戻し、再読み込みの間に届いた通知でもう一度再読み込みする (変わったことを取りこぼさない)
     private async Task ReloadLaterAsync()
     {
         try
         {
-            await Task.Delay(ReloadDelay, disposing.Token);
+            await Task.Delay(ReloadDelay, closing.Token);
             Volatile.Write(ref reloadScheduled, 0);
             await ReloadAsync(LoadAsync);
         }
@@ -152,34 +157,35 @@ public sealed partial class FloorPage : IDisposable
         }
     }
 
-    // 読み直しても選んだテーブルと入れている人数は替えない (人数を入れている間に、ほかの通知で読み直すことがある)
-    private async Task LoadAsync()
-    {
-        if (Selection.StoreId is null)
+    // 再読み込みしても選んだテーブルと入れている人数は変えない (人数を入れている間に、ほかの通知で再読み込みすることがある)
+    private Task LoadAsync() =>
+        LoadAsync(async () =>
         {
-            tables = [];
-            orders = [];
-            calls = [];
-            stock = [];
-            events = [];
-            loadedAt = null;
-            return;
-        }
+            if (Selection.StoreId is null)
+            {
+                tables = [];
+                orders = [];
+                calls = [];
+                stock = [];
+                events = [];
+                loadedAt = null;
+                return;
+            }
 
-        timeZone = (await StoreService.GetStoreAsync(CancellationToken.None))?.TimeZone ?? string.Empty;
-        tables = (await StoreService.GetTablesAsync(null, CancellationToken.None)).Value?.Items.ToList() ?? [];
-        await LoadOrdersAsync();
-        calls = await FloorService.GetCallsAsync(CancellationToken.None);
-        stock = await FloorService.GetStockAsync(CancellationToken.None);
-        events = await EventService.GetRecentAsync(RecentEventCount, CancellationToken.None);
-        loadedAt = TimeProvider.GetUtcNow();
-    }
+            timeZone = (await StoreService.GetStoreAsync(CancellationToken))?.TimeZone ?? string.Empty;
+            tables = (await StoreService.GetTablesAsync(null, CancellationToken)).Value?.Items.ToList() ?? [];
+            await LoadOrdersAsync();
+            calls = await FloorService.GetCallsAsync(CancellationToken);
+            stock = await FloorService.GetStockAsync(CancellationToken);
+            events = await EventService.GetRecentAsync(RecentEventCount, CancellationToken);
+            loadedAt = TimeProvider.GetUtcNow();
+        });
 
     // 選んだテーブルの今の来店の注文 (来店がなければ出さない)
     private async Task LoadOrdersAsync()
     {
         orders = SelectedTable?.Visit is { } visit
-            ? (await OrderService.GetListAsync(visit.VisitId, CancellationToken.None)).Value?.Items.ToList() ?? []
+            ? (await OrderService.GetListAsync(visit.VisitId, CancellationToken)).Value?.Items.ToList() ?? []
             : [];
     }
 
@@ -198,7 +204,7 @@ public sealed partial class FloorPage : IDisposable
         selectedTableId = table.Id;
         guideAdults = 2;
         guideChildren = 0;
-        return LoadOrdersAsync();
+        return LoadAsync(LoadOrdersAsync);
     }
 
     // 取りやめられるのは、取消を除いた明細のない来店だけ (注文のある来店はレジで払ってから閉じる)
@@ -212,26 +218,27 @@ public sealed partial class FloorPage : IDisposable
     // Guide
     //--------------------------------------------------------------------------------
 
-    private async Task OpenAsync(TableListResponseItem table)
-    {
-        var result = await VisitService.CreateAsync(
-            new VisitCreateRequest
-            {
-                Id = Guid.CreateVersion7(),
-                TableId = table.Id,
-                Adults = guideAdults,
-                Children = guideChildren
-            },
-            CancellationToken.None);
-        if (!result.Succeeded)
+    private Task OpenAsync(TableListResponseItem table) =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            Snackbar.Add(ErrorMessage(result.Error), Severity.Error);
-            return;
-        }
+            var result = await VisitService.CreateAsync(
+                new VisitCreateRequest
+                {
+                    Id = Guid.CreateVersion7(),
+                    TableId = table.Id,
+                    Adults = guideAdults,
+                    Children = guideChildren
+                },
+                CancellationToken.None);
+            if (!result.Succeeded)
+            {
+                Snackbar.Add(ErrorMessage(result.Error), Severity.Error);
+                return;
+            }
 
-        Snackbar.Add($"テーブル {table.Name} の来店を登録しました", Severity.Success);
-        await LoadAsync();
-    }
+            Snackbar.Add($"テーブル {table.Name} の来店を登録しました", Severity.Success);
+            await LoadAsync();
+        }));
 
     //--------------------------------------------------------------------------------
     // Close
@@ -239,48 +246,50 @@ public sealed partial class FloorPage : IDisposable
 
     // レジで払った来店を終える (会計中も閉じられる)
     // レジで払ったお客様は帰っていることもあるので、お願いしていない食後の品は自動ではお願いせず、閉じる前に知らせる
-    private async Task CloseAsync(TableListResponseItem table)
-    {
-        if (table.Visit is not { } visit)
+    private Task CloseAsync(TableListResponseItem table) =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            return;
-        }
+            if (table.Visit is not { } visit)
+            {
+                return;
+            }
 
-        var held = orders.SelectMany(static x => x.Lines).Any(static x => x.Status == OrderLineStatus.Held) ? " 依頼前の食後の品は作りません" : string.Empty;
-        if (!await DialogService.ConfirmAsync("レジ会計済み", $"テーブル {table.Name} の来店を終了しますか？{held}", "終了"))
-        {
-            return;
-        }
+            var held = orders.SelectMany(static x => x.Lines).Any(static x => x.Status == OrderLineStatus.Held) ? " 依頼前の食後の品は作りません" : string.Empty;
+            if (!await DialogService.ConfirmAsync("レジ会計済み", $"テーブル {table.Name} の来店を終了しますか？{held}", "終了"))
+            {
+                return;
+            }
 
-        var result = await VisitService.CloseAsync(visit.VisitId, new VisitCloseRequest { ClosedBy = VisitClosedBy.Register, Version = visit.Version }, CancellationToken.None);
-        if (!result.Succeeded)
-        {
-            Snackbar.Add(ErrorMessage(result.Error), Severity.Error);
-            return;
-        }
+            var result = await VisitService.CloseAsync(visit.VisitId, new VisitCloseRequest { ClosedBy = VisitClosedBy.Register, Version = visit.Version }, CancellationToken.None);
+            if (!result.Succeeded)
+            {
+                Snackbar.Add(ErrorMessage(result.Error), Severity.Error);
+                return;
+            }
 
-        Snackbar.Add($"テーブル {table.Name} の来店を終了しました", Severity.Success);
-        await LoadAsync();
-    }
+            Snackbar.Add($"テーブル {table.Name} の来店を終了しました", Severity.Success);
+            await LoadAsync();
+        }));
 
     // 注文のないまま帰った来店を取りやめる
-    private async Task CancelAsync(TableListResponseItem table)
-    {
-        if ((table.Visit is not { } visit) || !await DialogService.ConfirmAsync("来店取消", $"テーブル {table.Name} の来店を取り消しますか？", "取消"))
+    private Task CancelAsync(TableListResponseItem table) =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            return;
-        }
+            if ((table.Visit is not { } visit) || !await DialogService.ConfirmAsync("来店取消", $"テーブル {table.Name} の来店を取り消しますか？", "取消"))
+            {
+                return;
+            }
 
-        var result = await VisitService.CancelAsync(visit.VisitId, new VisitCancelRequest { Version = visit.Version }, CancellationToken.None);
-        if (!result.Succeeded)
-        {
-            Snackbar.Add(ErrorMessage(result.Error), Severity.Error);
-            return;
-        }
+            var result = await VisitService.CancelAsync(visit.VisitId, new VisitCancelRequest { Version = visit.Version }, CancellationToken.None);
+            if (!result.Succeeded)
+            {
+                Snackbar.Add(ErrorMessage(result.Error), Severity.Error);
+                return;
+            }
 
-        Snackbar.Add($"テーブル {table.Name} の来店を取り消しました", Severity.Success);
-        await LoadAsync();
-    }
+            Snackbar.Add($"テーブル {table.Name} の来店を取り消しました", Severity.Success);
+            await LoadAsync();
+        }));
 
     //--------------------------------------------------------------------------------
     // Display

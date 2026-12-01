@@ -7,7 +7,7 @@ using MudBlazor;
 using TableOrder.Server.Web.Application.Context;
 
 // テーブルの管理 (選んだ店舗のテーブルの一覧、追加、名前・エリア・席の数の変更、並べ替え、使わなくする)
-public sealed partial class TablesPage : IDisposable
+public sealed partial class TablesPage
 {
     private List<TableSetupEntity> tables = [];
 
@@ -48,34 +48,44 @@ public sealed partial class TablesPage : IDisposable
         return LoadAsync();
     }
 
-    public void Dispose() => Selection.Changed -= OnSelectionChanged;
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Selection.Changed -= OnSelectionChanged;
+        }
+
+        base.Dispose(disposing);
+    }
 
     // 店舗を選び直したら読み直す (店舗の選択の操作の中から呼ばれるので、文脈を始め直す)
     private void OnSelectionChanged(object? sender, EventArgs e) =>
         _ = ReloadAsync(LoadAsync);
 
-    private async Task LoadAsync()
-    {
-        editing = null;
-        tables = Selection.StoreId is null ? [] : await TableSetupService.GetListAsync(CancellationToken.None);
-    }
+    private Task LoadAsync() =>
+        LoadAsync(async () =>
+        {
+            editing = null;
+            tables = Selection.StoreId is null ? [] : await TableSetupService.GetListAsync(CancellationToken);
+        });
 
     //--------------------------------------------------------------------------------
     // Table
     //--------------------------------------------------------------------------------
 
-    private async Task AddAsync()
-    {
-        if (!Check(await TableSetupService.AddAsync(new TableInput(addName, addArea, addCapacity), CancellationToken.None)))
+    private Task AddAsync() =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            return;
-        }
+            if (!Check(await TableSetupService.AddAsync(new TableInput(addName, addArea, addCapacity), CancellationToken.None)))
+            {
+                return;
+            }
 
-        Snackbar.Add($"テーブル {addName.Trim()} を追加しました", Severity.Success);
-        addName = string.Empty;
-        addArea = string.Empty;
-        await LoadAsync();
-    }
+            Snackbar.Add($"テーブル {addName.Trim()} を追加しました", Severity.Success);
+            addName = string.Empty;
+            addArea = string.Empty;
+            await LoadAsync();
+        }));
 
     private void Edit(TableSetupEntity table)
     {
@@ -87,37 +97,40 @@ public sealed partial class TablesPage : IDisposable
 
     private void CancelEdit() => editing = null;
 
-    private async Task SaveAsync()
-    {
-        if (editing is not { } table ||
-            !Check(await TableSetupService.UpdateAsync(table.Id, new TableInput(editName, editArea, editCapacity), table.Version, CancellationToken.None)))
+    private Task SaveAsync() =>
+        RunAsync(() => WriteAsync(async () =>
         {
-            return;
-        }
+            if (editing is not { } table ||
+                !Check(await TableSetupService.UpdateAsync(table.Id, new TableInput(editName, editArea, editCapacity), table.Version, CancellationToken.None)))
+            {
+                return;
+            }
 
-        Snackbar.Add($"テーブル {editName.Trim()} を変更しました", Severity.Success);
-        await LoadAsync();
-    }
-
-    private async Task MoveAsync(TableSetupEntity table, int offset)
-    {
-        if (Check(await TableSetupService.MoveAsync(table.Id, offset, CancellationToken.None)))
-        {
+            Snackbar.Add($"テーブル {editName.Trim()} を変更しました", Severity.Success);
             await LoadAsync();
-        }
-    }
+        }));
 
-    private async Task SetActiveAsync(bool isActive)
-    {
-        if (editing is not { } table ||
-            !Check(await TableSetupService.SetActiveAsync(table.Id, isActive, table.Version, CancellationToken.None)))
+    private Task MoveAsync(TableSetupEntity table, int offset) =>
+        WriteAsync(async () =>
         {
-            return;
-        }
+            if (Check(await TableSetupService.MoveAsync(table.Id, offset, CancellationToken.None)))
+            {
+                await LoadAsync();
+            }
+        });
 
-        Snackbar.Add(isActive ? $"テーブル {table.Name} の利用を再開しました" : $"テーブル {table.Name} を利用停止しました", Severity.Success);
-        await LoadAsync();
-    }
+    private Task SetActiveAsync(bool isActive) =>
+        RunAsync(() => WriteAsync(async () =>
+        {
+            if (editing is not { } table ||
+                !Check(await TableSetupService.SetActiveAsync(table.Id, isActive, table.Version, CancellationToken.None)))
+            {
+                return;
+            }
+
+            Snackbar.Add(isActive ? $"テーブル {table.Name} の利用を再開しました" : $"テーブル {table.Name} を利用停止しました", Severity.Success);
+            await LoadAsync();
+        }));
 
     // 失敗を知らせる (成功なら true)
     private bool Check(ServiceError? error)

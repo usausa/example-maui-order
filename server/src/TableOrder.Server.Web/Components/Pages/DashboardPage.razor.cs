@@ -25,17 +25,18 @@ public sealed partial class DashboardPage
     // Lifecycle
     //--------------------------------------------------------------------------------
 
-    protected override async Task OnInitializedAsync()
-    {
-        if (Scope.IsOperator)
+    protected override Task OnInitializedAsync() =>
+        LoadAsync(async () =>
         {
-            tenants = await TenantService.GetAllAsync(CancellationToken.None);
-        }
-        else if (Scope.TenantId is { } tenantId)
-        {
-            stores = (await TenantService.GetStoreAllAsync(tenantId, CancellationToken.None))
-                .Where(x => Scope.CanUseStore(tenantId, x.Id))
-                .ToList();
-        }
-    }
+            if (Scope.IsOperator)
+            {
+                tenants = await TenantService.GetAllAsync(CancellationToken);
+            }
+            else if (Scope.TenantId is { } tenantId)
+            {
+                stores = (await TenantService.GetStoreAllAsync(tenantId, CancellationToken))
+                    .Where(x => Scope.CanUseStore(tenantId, x.Id))
+                    .ToList();
+            }
+        });
 }

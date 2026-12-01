@@ -56,7 +56,7 @@ else if (version is not null)
     </MudPaper>
 
     <div class="d-flex gap-2 mt-4">
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">保存</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="IsBusy" OnClick="SaveAsync">保存</MudButton>
         <MudButton OnClick="LoadAsync">再読み込み</MudButton>
     </div>
 }

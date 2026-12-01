@@ -35,6 +35,9 @@ paths:
 ## ページ
 
 - 管理画面のページは `AppPageBase` を継承し、選んだテナントと店舗 (`StoreSelection`) のコンテキストで Service を呼ぶ
+- 読み込みは `AppPageBase.LoadAsync`、書き込みは `AppPageBase.WriteAsync` で行い、その間は `IsBusy` にする (例外は受けず、画面の `ErrorBoundary` に渡す)
+- 読み込みの Service には `AppPageBase.CancellationToken` を渡し (画面を閉じたら止める)、書き込みの Service には `CancellationToken.None` を渡す (途中で止めない)
+- 書き込みのあとの再読み込みは、書き込めたときだけ `WriteAsync` の操作の中で行う (失敗の結果で、変更の欄と入力の途中の値を消さない)
 - ほかの部品からのイベント (店舗の選び直し、店舗の通知) で再読み込みするときは、`AppPageBase.ReloadAsync` で行う (コンテキストを始め、失敗を画面の `ErrorBoundary` に渡す。イベントの中の例外を捨てない)
 - 店舗の通知で再読み込みする管理画面は、選んだ店舗を `StoreActivity.Watch` で監視する (店舗を変更したら、監視する店舗も切り替える)
 - `StoreActivity` からディスパッチャのスレッドで呼ばれたら、少し待って 1 回だけ、画面のコンテキスト (`InvokeAsync` と `BeginServiceScope`) で再読み込みする
@@ -42,7 +45,7 @@ paths:
 - 店舗の選択 (`StoreSelector`) もページと同じ `ErrorBoundary` の中に置く (外の失敗は回線ごと終わり、選択と入力を失うため)
 - `MudDialogProvider` は `MainLayout` の `ErrorBoundary` の中にだけ置く (ダイアログの例外も `ErrorBoundary` が受け、回線の未処理例外にしないため)
 - `ErrorBoundary` の外の部品 (上部のバー、メニュー) からダイアログを開かない (エラーを出している間は `MudDialogProvider` がないため)
-- 発行や追加のように重ねて押すと 2 回行うボタンは、`AppPageBase.RunOnceAsync` で 1 回にし、処理中は `Busy` で押せなくする
+- 書き込みにつながるボタンのハンドラの処理は `AppPageBase.RunAsync` で包み、処理中は `IsBusy` で押せなくする (処理中と終えた直後 1 秒の押下を断る)。1 回押すごとに 1 つ動く操作 (並べ替えの上へ・下へ) は包まない
 - テナントを選び直したら、前のテナントの店舗を指す入力 (受け持つ店舗、設定のコピー元の店舗) を消す
 
 ## 文言と書式
