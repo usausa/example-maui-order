@@ -22,8 +22,6 @@
     "ScaleTransform", "SkewTransform", "RotateTransform", "TranslateTransform",
     "Trigger", "Condition", "Setter", "On",
     "s:MapToTextEntry", "s:MapToColorEntry", "s:MapToBoolEntry",
-    "converters:MapToToneEntry", "converters:MapToIntEntry", "converters:FlagsTextEntry",
-    "converters:ClockTextConverter", "converters:MinuteTextConverter",
     "mct:MaskedBehavior"
   ],
   "rootElementWrap": "default",
@@ -41,43 +39,12 @@
     "xmlns:android",
     "xmlns:ios",
 
-    // .NET and MAUI APIs
-    "xmlns:logging",
-    "xmlns:devices",
-    "xmlns:networking",
-
-    // Behaviors
-    "xmlns:i",
-
     // Smart
     "xmlns:s",
     "xmlns:navigation",
 
-    // MauiComponents
-    "xmlns:cm",
-    "xmlns:cmc",
-
     // Community Toolkit
     "xmlns:mct",
-    "xmlns:camera",
-
-    // Syncfusion Toolkit
-    "xmlns:sf",
-    "xmlns:charts",
-    "xmlns:drawer",
-    "xmlns:spark",
-    "xmlns:sunburst",
-
-    // Maps, Markdown, PDF and barcode
-    "xmlns:maps",
-    "xmlns:mapsui",
-    "xmlns:markdown",
-    "xmlns:pdf",
-    "xmlns:scanner",
-
-    // SkiaSharp
-    "xmlns:skia",
-    "xmlns:extended",
 
     // Resources
     "xmlns:fonts",
@@ -94,12 +61,8 @@
     "xmlns:behaviors",
     "xmlns:controls",
     "xmlns:converters",
-    "xmlns:drawing",
     "xmlns:effects",
     "xmlns:markup",
-
-    // Graphics
-    "xmlns:scene",
 
     // Domain and logic
     "xmlns:domain",
@@ -117,8 +80,6 @@
     // Models
     "xmlns:models",
     "xmlns:entity",
-    "xmlns:app",
-    "xmlns:sample",
 
     // Views and modules
     "xmlns:views",
@@ -176,21 +137,7 @@
     "Style",
     "StyleClass",
 
-    // Shell
-    "shell:ShellProperty.Title",
-    "shell:ShellProperty.HeaderVisible",
-    "shell:ShellProperty.FunctionVisible",
-    "shell:ShellProperty.Function1Text",
-    "shell:ShellProperty.Function2Text",
-    "shell:ShellProperty.Function3Text",
-    "shell:ShellProperty.Function4Text",
-    "shell:ShellProperty.Function1Enabled",
-    "shell:ShellProperty.Function2Enabled",
-    "shell:ShellProperty.Function3Enabled",
-    "shell:ShellProperty.Function4Enabled",
-    "shell:ShellProperty.StatusBarColor",
-    "shell:ShellProperty.StatusBarStyle",
-
+    // Busy overlay
     "shell:ShellProperty.BusyOverlay",
 
     // Size
@@ -201,25 +148,8 @@
     // Platform-specific and attached properties
     "android:*",
     "ios:*",
-    "cm:*",
-    "cmc:*",
     "mct:*",
     "controls:*",
-    "behaviors:AnimationOption.EnterAnimation",
-    "behaviors:AnimationOption.EnterDelay",
-    "behaviors:AnimationOption.Wave",
-    "behaviors:AnimationOption.WaveDelay",
-    "behaviors:AnimationOption.Ripple",
-    "behaviors:AnimationOption.RippleDelay",
-    "behaviors:LabelOption.CountUpDuration",
-    "behaviors:LabelOption.CountUpFormat",
-    "behaviors:LabelOption.CountUpValue",
-    "behaviors:GestureOption.PinchEnabled",
-    "behaviors:GestureOption.PanEnabled",
-    "behaviors:GestureOption.MinScale",
-    "behaviors:GestureOption.MaxScale",
-    "behaviors:GestureOption.ZoomScale",
-    "behaviors:GestureOption.ZoomOffset",
     "behaviors:*",
     "s:*",
     "effects:*",
@@ -238,7 +168,6 @@
 
     // Items and sources
     "ItemsSource",
-    "XBindingPath, YBindingPath",
     "ItemDisplayBinding",
     "BindableLayout.ItemsSource",
     "BindableLayout.ItemTemplate",
@@ -324,38 +253,15 @@
     "Storyboard.*, From, To, Duration",
     "Easing",
 
-    // Key
-    "KeyCode",
-
     // Input
     "Keyboard",
     "MaxLength",
     "ReturnType, ReturnCommand",
 
-    // Animation switch
-    "IsAnimationEnabled",
-
-    // Gauge and switch
-    "GaugeColor",
-    "MaxSpeed",
-    "Speed",
-    "OnText, OffText",
-
     // Control-specific
-    "CurrentStep, TotalSteps",
     "MinimumValue, MaximumValue",
-    "MinValue, MaxValue",
-    "OffsetX, OffsetY",
     "TranslateX, TranslateY",
-    "Unit, UnitPosition",
-    "ValueFormat, ValueVisible",
-    "StartValue, StartColor",
-    "EndValue, EndColor",
     "IsReadOnly",
-    "Text1, Text2, Text3",
-    "StartAngle, SweepAngle",
-    "DrawerWidth, DrawerHeaderHeight, DrawerFooterHeight",
-    "SegmentWidth, SegmentHeight",
 
     // Tooltip
     "ToolTipProperties.Text",
