@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "src/TableOrder.Server.AppHost/TableOrder.Server.AppHost.csproj"
+  }
+}

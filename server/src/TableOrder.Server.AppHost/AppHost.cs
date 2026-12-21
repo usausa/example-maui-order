@@ -1,6 +1,6 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-builder.AddProject<Projects.TableOrder_Server_Web>("server")
+builder.AddDotnetProject("server", "../TableOrder.Server.Web/TableOrder.Server.Web.csproj")
     .WithHttpHealthCheck("/health");
 
 builder.Build().Run();

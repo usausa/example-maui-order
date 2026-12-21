@@ -1118,7 +1118,7 @@ Device Owner のときに適用する端末の制限:
 - Accessor は、2-way SQL (`Accessors/Sql/`) で DB を読み書きする
 - 入力の誤りと業務の失敗は、Service が `ServiceError` (`errorCode` と項目ごとの理由) で返す。  
   エンドポイントが `ApiProblems` で、HTTP のステータスと Problem Details にする
-- データベースは SQLite にする (Microsoft.Data.Sqlite に SQLitePCLRaw.bundle_e_sqlite3 を足して、エンジンを 3.x 系にする)
+- データベースは SQLite にする (Microsoft.Data.Sqlite)
 - `Assets/Data/Schema.sql` を起動のたびに実行して、[database.md](database.md) のすべての表を作る
 
 ### テナントのコンテキスト
