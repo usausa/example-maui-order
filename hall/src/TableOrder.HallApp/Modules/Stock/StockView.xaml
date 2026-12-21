@@ -4,10 +4,10 @@
              xmlns:s="http://smart/maui"
              xmlns:fonts="clr-namespace:Fonts"
              xmlns:strings="clr-namespace:TableOrder.HallApp.Resources.Strings"
-             xmlns:tmarkup="clr-namespace:TableOrder.Terminal.Markup;assembly=TableOrder.Terminal"
              xmlns:behaviors="clr-namespace:TableOrder.Terminal.Behaviors;assembly=TableOrder.Terminal"
              xmlns:controls="clr-namespace:TableOrder.HallApp.Controls"
              xmlns:module="clr-namespace:TableOrder.HallApp.Modules.Stock"
+             xmlns:tmarkup="clr-namespace:TableOrder.Terminal.Markup;assembly=TableOrder.Terminal"
              x:Class="TableOrder.HallApp.Modules.Stock.StockView"
              x:DataType="{x:Type module:StockViewModel}"
              s:BindingContextResolver.Type="{x:Type module:StockViewModel}">

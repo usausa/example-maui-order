@@ -11,7 +11,7 @@
 
 ## コーディングスタイル
 
-- XAML は `Settings.XamlStyler` の規則に従う。`.editorconfig` と `Settings.XamlStyler` は変更しない
+- XAML は `.format-xaml.json` の規則に従う。`.editorconfig` と `.format-xaml.json` は変更しない
 - クラスの DI は従来型のコンストラクタで受ける (プライマリコンストラクタは使わない)
 - コンストラクタの引数とフィールドは `ILogger<T>` → Component (`INavigator`、`IDialog`、`IPopupNavigator`、Essentials) → State → Service の順に並べる
 

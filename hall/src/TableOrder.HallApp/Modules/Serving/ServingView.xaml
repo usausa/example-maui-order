@@ -3,9 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:s="http://smart/maui"
              xmlns:strings="clr-namespace:TableOrder.HallApp.Resources.Strings"
-             xmlns:tmarkup="clr-namespace:TableOrder.Terminal.Markup;assembly=TableOrder.Terminal"
              xmlns:controls="clr-namespace:TableOrder.HallApp.Controls"
              xmlns:module="clr-namespace:TableOrder.HallApp.Modules.Serving"
+             xmlns:tmarkup="clr-namespace:TableOrder.Terminal.Markup;assembly=TableOrder.Terminal"
              x:Class="TableOrder.HallApp.Modules.Serving.ServingView"
              x:DataType="{x:Type module:ServingViewModel}"
              s:BindingContextResolver.Type="{x:Type module:ServingViewModel}">
@@ -21,7 +21,8 @@
                         ItemsSource="{Binding Groups}">
             <CollectionView.ItemsLayout>
                 <GridItemsLayout Orientation="Vertical"
-                                 Span="1" HorizontalItemSpacing="8" VerticalItemSpacing="8" />
+                                 Span="1"
+                                 HorizontalItemSpacing="8" VerticalItemSpacing="8" />
             </CollectionView.ItemsLayout>
             <CollectionView.Header>
                 <BoxView Style="{StaticResource TileGapBoxView}" />

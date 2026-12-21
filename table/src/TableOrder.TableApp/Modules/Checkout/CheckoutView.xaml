@@ -5,11 +5,11 @@
              xmlns:mct="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
              xmlns:fonts="clr-namespace:Fonts"
              xmlns:strings="clr-namespace:TableOrder.TableApp.Resources.Strings"
-             xmlns:tmarkup="clr-namespace:TableOrder.Terminal.Markup;assembly=TableOrder.Terminal"
              xmlns:behaviors="clr-namespace:TableOrder.Terminal.Behaviors;assembly=TableOrder.Terminal"
              xmlns:controls="clr-namespace:TableOrder.TableApp.Controls"
              xmlns:module="clr-namespace:TableOrder.TableApp.Modules.Checkout"
              xmlns:terminal="clr-namespace:TableOrder.Terminal.Modules;assembly=TableOrder.Terminal"
+             xmlns:tmarkup="clr-namespace:TableOrder.Terminal.Markup;assembly=TableOrder.Terminal"
              x:Class="TableOrder.TableApp.Modules.Checkout.CheckoutView"
              x:DataType="{x:Type module:CheckoutViewModel}"
              s:BindingContextResolver.Type="{x:Type module:CheckoutViewModel}">
