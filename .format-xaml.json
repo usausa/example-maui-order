@@ -47,6 +47,9 @@
     "xmlns:devices",
     "xmlns:networking",
 
+    // Behaviors
+    "xmlns:i",
+
     // Smart
     "xmlns:s",
     "xmlns:navigation",
