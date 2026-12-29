@@ -9,6 +9,8 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.1" />
     <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <!-- 推移的な依存のピン (Aspire.Hosting.AppHost → Aspire.Hosting が 18.1.0 を引く): GHSA-r5w3-c3gf-w53h -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
 </Project>
