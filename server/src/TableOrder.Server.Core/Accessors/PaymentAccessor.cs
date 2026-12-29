@@ -9,10 +9,10 @@ public sealed partial class PaymentAccessor
     [Execute]
     public partial ValueTask<int> InsertAsync(DbTransaction tx, Guid tenantId, Guid id, Guid storeId, Guid visitId, PaymentMethod method, decimal amount, string? qrCode, DateTimeOffset? expiresAt, string? provider, string? providerReference, Guid? deviceId, DateTimeOffset now, CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<PaymentEntity?> QueryAsync(Guid tenantId, Guid storeId, Guid id, CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<PaymentEntity?> QueryAsync(DbTransaction tx, Guid tenantId, Guid storeId, Guid id, CancellationToken cancellationToken);
 
     // 来店の支払 (古い順)
@@ -42,6 +42,6 @@ public sealed partial class PaymentAccessor
     [Execute]
     public partial ValueTask<int> InsertReceiptAsync(DbTransaction tx, Guid tenantId, Guid visitId, Guid storeId, string token, string? issuerName, string? invoiceRegistrationNumber, DateTimeOffset now, CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<ReceiptEntity?> QueryReceiptAsync(Guid tenantId, Guid visitId, CancellationToken cancellationToken);
 }

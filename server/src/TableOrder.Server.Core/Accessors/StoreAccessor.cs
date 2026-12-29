@@ -6,7 +6,7 @@ namespace TableOrder.Server.Core.Accessors;
 [ExecuteConfig(typeof(DataProfile))]
 public sealed partial class StoreAccessor
 {
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<StoreEntity?> QueryAsync(Guid tenantId, Guid id, CancellationToken cancellationToken);
 
     // テナントの店舗 (管理画面で店舗を選ぶ)
@@ -14,7 +14,7 @@ public sealed partial class StoreAccessor
     public partial ValueTask<List<StoreEntity>> QueryAllAsync(Guid tenantId, CancellationToken cancellationToken);
 
     // 書き込みの中で読む (変えたあとの店舗を通知に入れる、端末を登録する店舗を確かめる)
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<StoreEntity?> QueryAsync(DbTransaction tx, Guid tenantId, Guid id, CancellationToken cancellationToken);
 
     // 注文の一時停止と再開
@@ -24,19 +24,19 @@ public sealed partial class StoreAccessor
     [Query]
     public partial ValueTask<List<CallReasonEntity>> QueryCallReasonListAsync(Guid tenantId, Guid storeId, CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<DiningTableEntity?> QueryTableAsync(Guid tenantId, Guid id, CancellationToken cancellationToken);
 
     // 店舗の使っているテーブル (ペアリングコードを出すときに、置き場所のテーブルを確かめる)
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<DiningTableEntity?> QueryActiveTableAsync(Guid tenantId, Guid storeId, Guid id, CancellationToken cancellationToken);
 
     // 書き込みの中で、来店や端末を置くテーブルを確かめる
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<DiningTableEntity?> QueryActiveTableAsync(DbTransaction tx, Guid tenantId, Guid storeId, Guid id, CancellationToken cancellationToken);
 
     // 書き込みの中で、人数の入る空席のうち定員の小さいテーブル (同じなら表示順) を選ぶ (受付機の来店の開始)
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<DiningTableEntity?> QueryVacantTableByGuestsAsync(DbTransaction tx, Guid tenantId, Guid storeId, int guests, CancellationToken cancellationToken);
 
     // 使っているテーブルと今の来店の要約 (表示順)

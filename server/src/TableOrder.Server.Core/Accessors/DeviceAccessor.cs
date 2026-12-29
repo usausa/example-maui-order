@@ -6,11 +6,11 @@ namespace TableOrder.Server.Core.Accessors;
 [ExecuteConfig(typeof(DataProfile))]
 public sealed partial class DeviceAccessor
 {
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<DeviceEntity?> QueryAsync(Guid tenantId, Guid id, CancellationToken cancellationToken);
 
     // 書き込みの中で読む (無効にできなかった端末が、ほかで替えたものか、ないものかを見分ける)
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<DeviceEntity?> QueryAsync(DbTransaction tx, Guid tenantId, Guid id, CancellationToken cancellationToken);
 
     // 店舗の端末と、置き場所のテーブルの名前と状態の報告 (管理画面の一覧)

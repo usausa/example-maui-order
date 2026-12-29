@@ -186,8 +186,12 @@ CREATE TABLE IF NOT EXISTS DeviceEnrollments (
     FOREIGN KEY (TenantId, TableId) REFERENCES DiningTables (TenantId, Id)
 );
 -- 端末の登録で、テナントのわからないままコードとトークンで引く
-CREATE UNIQUE INDEX IF NOT EXISTS UX_DeviceEnrollments_PairingCode ON DeviceEnrollments (PairingCode) WHERE PairingCode IS NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS UX_DeviceEnrollments_TokenHash ON DeviceEnrollments (TokenHash) WHERE TokenHash IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS UX_DeviceEnrollments_PairingCode
+    ON DeviceEnrollments (PairingCode)
+    WHERE PairingCode IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS UX_DeviceEnrollments_TokenHash
+    ON DeviceEnrollments (TokenHash)
+    WHERE TokenHash IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS ApiClients (
     TenantId    TEXT     NOT NULL,
@@ -242,7 +246,9 @@ CREATE TABLE IF NOT EXISTS WebhookDeliveries (
     FOREIGN KEY (TenantId, EndpointId) REFERENCES WebhookEndpoints (TenantId, Id)
 );
 -- テナントをまたいで送り直す
-CREATE INDEX IF NOT EXISTS IX_WebhookDeliveries_NextAttemptAt ON WebhookDeliveries (NextAttemptAt) WHERE Status = 'Pending';
+CREATE INDEX IF NOT EXISTS IX_WebhookDeliveries_NextAttemptAt
+    ON WebhookDeliveries (NextAttemptAt)
+    WHERE Status = 'Pending';
 
 CREATE TABLE IF NOT EXISTS MenuPublications (
     TenantId     TEXT  NOT NULL,
@@ -335,7 +341,8 @@ CREATE TABLE IF NOT EXISTS KitchenTickets (
     FOREIGN KEY (TenantId, OrderId) REFERENCES Orders (TenantId, Id),
     FOREIGN KEY (TenantId, VisitId) REFERENCES Visits (TenantId, Id)
 );
-CREATE INDEX IF NOT EXISTS IX_KitchenTickets_StationId_Status_CreatedAt ON KitchenTickets (TenantId, StationId, Status, CreatedAt);
+CREATE INDEX IF NOT EXISTS IX_KitchenTickets_StationId_Status_CreatedAt
+    ON KitchenTickets (TenantId, StationId, Status, CreatedAt);
 
 CREATE TABLE IF NOT EXISTS OrderLines (
     TenantId         TEXT     NOT NULL,
@@ -404,7 +411,9 @@ CREATE TABLE IF NOT EXISTS Calls (
     FOREIGN KEY (TenantId, VisitId) REFERENCES Visits (TenantId, Id)
 );
 -- 同じ用件の終わっていない呼び出しを増やさない
-CREATE UNIQUE INDEX IF NOT EXISTS UX_Calls_VisitId_ReasonCode ON Calls (TenantId, VisitId, ReasonCode) WHERE Status <> 'Done';
+CREATE UNIQUE INDEX IF NOT EXISTS UX_Calls_VisitId_ReasonCode
+    ON Calls (TenantId, VisitId, ReasonCode)
+    WHERE Status <> 'Done';
 CREATE INDEX IF NOT EXISTS IX_Calls_StoreId ON Calls (TenantId, StoreId) WHERE Status <> 'Done';
 
 CREATE TABLE IF NOT EXISTS Payments (
@@ -428,7 +437,9 @@ CREATE TABLE IF NOT EXISTS Payments (
     FOREIGN KEY (TenantId, VisitId) REFERENCES Visits (TenantId, Id)
 );
 -- 決済サービスの通知で、テナントのわからないまま支払を引く
-CREATE UNIQUE INDEX IF NOT EXISTS UX_Payments_Provider_ProviderReference ON Payments (Provider, ProviderReference) WHERE ProviderReference IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS UX_Payments_Provider_ProviderReference
+    ON Payments (Provider, ProviderReference)
+    WHERE ProviderReference IS NOT NULL;
 CREATE INDEX IF NOT EXISTS IX_Payments_VisitId ON Payments (TenantId, VisitId);
 
 -- 事業者の名前と登録番号は、作ったときの店舗の設定を写す (あとで店舗の設定を替えても、出したレシートの事業者は替えない)

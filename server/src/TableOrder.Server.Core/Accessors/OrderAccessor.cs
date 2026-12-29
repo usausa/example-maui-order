@@ -11,7 +11,7 @@ public sealed partial class OrderAccessor
     //--------------------------------------------------------------------------------
 
     // 店舗の注文 (同じ Id の送り直しを見分ける)
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<OrderEntity?> QueryAsync(DbTransaction tx, Guid tenantId, Guid storeId, Guid id, CancellationToken cancellationToken);
 
     // 要求の内容のハッシュが同じ注文の数 (同じ Id の送り直しの内容が同じかを比べる。ハッシュは行の型に持たない)
@@ -44,7 +44,7 @@ public sealed partial class OrderAccessor
     public partial ValueTask<List<OrderLineEntity>> QueryLineListAsync(DbTransaction tx, Guid tenantId, Guid visitId, CancellationToken cancellationToken);
 
     // 店舗の明細
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<OrderLineEntity?> QueryLineAsync(DbTransaction tx, Guid tenantId, Guid storeId, Guid id, CancellationToken cancellationToken);
 
     // 注文の次の明細の番号 (取消で明細を分けるとき)

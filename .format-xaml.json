@@ -127,6 +127,7 @@
     "Canvas.Left, Canvas.Top, Canvas.Right, Canvas.Bottom",
     "AbsoluteLayout.LayoutBounds",
     "AbsoluteLayout.LayoutFlags",
+    "FlexLayout.*",
 
     // Data type and binding context
     "x:DataType",
@@ -143,7 +144,7 @@
     // Size
     "RowDefinitions",
     "ColumnDefinitions",
-    "Width, Height, MinWidth, MinHeight, MaxWidth, MaxHeight, WidthRequest, HeightRequest",
+    "Width, Height, MinWidth, MinHeight, MaxWidth, MaxHeight, WidthRequest, HeightRequest, MinimumWidthRequest, MinimumHeightRequest, MaximumWidthRequest, MaximumHeightRequest",
 
     // Platform-specific and attached properties
     "android:*",
@@ -164,6 +165,8 @@
     "Span",
     "ItemSpacing, HorizontalItemSpacing, VerticalItemSpacing",
     "HorizontalOptions, VerticalOptions",
+    "TranslationX, TranslationY",
+    "Rotation, Scale",
     "HorizontalTextAlignment, VerticalTextAlignment, HorizontalContentAlignment, VerticalContentAlignment, Panel.ZIndex",
 
     // Items and sources
@@ -234,6 +237,7 @@
 
     // Appearance
     "FontFamily, FontSize, FontAttributes",
+    "LineHeight, CharacterSpacing",
     "Color, BackgroundColor, Background, TextColor",
     "ProgressColor",
     "OnColor, OffColor, ThumbColor",
@@ -242,7 +246,6 @@
     "Data, Points",
     "Fill, FillMode, FillOpacity",
     "Opacity",
-    "Rotation, Scale",
     "IsClippedToBounds",
     "Stroke, StrokeThickness, StrokeShape",
     "BorderColor, BorderWidth, CornerRadius",
@@ -287,6 +290,10 @@
   "closingBracketOnNewLine": false,
   "spaceBeforeClosingSlash": true,
   "collapseEmptyElements": "whitespace",
+
+  // Attribute values
+  "formatMarkupExtensions": true,
+  "thicknessAttributes": [ "Margin", "Padding", "CornerRadius" ],
 
   // Comments
   "commentPadding": 1

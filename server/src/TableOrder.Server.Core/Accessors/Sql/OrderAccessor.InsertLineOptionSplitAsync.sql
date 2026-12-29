@@ -1,7 +1,20 @@
-INSERT INTO
-    OrderLineOptions (TenantId, LineId, SortOrder, OptionGroupId, OptionId, Name, PriceDelta)
+INSERT INTO OrderLineOptions (
+    TenantId,
+    LineId,
+    SortOrder,
+    OptionGroupId,
+    OptionId,
+    Name,
+    PriceDelta
+)
 SELECT
-    TenantId, /*@ lineId */'', SortOrder, OptionGroupId, OptionId, Name, PriceDelta
+    TenantId,
+    /*@ lineId */'',
+    SortOrder,
+    OptionGroupId,
+    OptionId,
+    Name,
+    PriceDelta
 FROM
     OrderLineOptions
 WHERE

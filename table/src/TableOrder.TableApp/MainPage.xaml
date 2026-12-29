@@ -20,11 +20,8 @@
     <Grid Style="{StaticResource MainGrid}">
         <!-- view container -->
         <AbsoluteLayout Style="{StaticResource ContainerLayout}"
-                        IsClippedToBounds="True">
-            <AbsoluteLayout.Behaviors>
-                <navigation:NavigationContainerBehavior Navigator="{Binding Navigator}" />
-            </AbsoluteLayout.Behaviors>
-        </AbsoluteLayout>
+                        IsClippedToBounds="True"
+                        navigation:NavigationContainer.Navigator="{Binding Navigator}" />
 
         <!-- overlay -->
         <Rectangle shell:ShellProperty.BusyOverlay="True"

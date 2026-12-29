@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TableOrder.Contract.Bills;
 using TableOrder.Contract.Payments;
 using TableOrder.Contract.Visits;
+using TableOrder.Server.Core.Accessors;
 using TableOrder.Server.Core.Services;
 
 public sealed class PaymentEndpointsTests : IClassFixture<ServerFactory>
@@ -163,6 +164,59 @@ public sealed class PaymentEndpointsTests : IClassFixture<ServerFactory>
         Assert.Equal("VISIT_NOT_OPEN", await TestDevice.ReadErrorCodeAsync(response));
     }
 
+    // テーブルの決済端末の結果は、失敗したときも払い終えたときも、決済サービスと取引番号を支払に残す
+    [Fact]
+    public async Task CardResultSavesProviderReference()
+    {
+        // Arrange
+        var store = await factory.CreateStoreAsync();
+        using var table = await SignInAsync(store.TableCodes[0]);
+        var (visit, bill) = await CheckoutAsync(store, table);
+        var directory = factory.Services.GetRequiredService<DirectoryAccessor>();
+        var declinedReference = Guid.CreateVersion7().ToString("N");
+        var paidReference = Guid.CreateVersion7().ToString("N");
+
+        // Act
+        var declined = await SendCardResultAsync(table, visit, bill.Total, PaymentStatus.Failed, declinedReference);
+        var paid = await SendCardResultAsync(table, visit, bill.Total, PaymentStatus.Completed, paidReference);
+
+        // Assert
+        Assert.Equal(PaymentStatus.Failed, declined.Status);
+        Assert.Equal(PaymentStatus.Completed, paid.Status);
+        Assert.Equal(declined.Id, (await directory.QueryPaymentByProviderReferenceAsync("card", declinedReference, TestContext.Current.CancellationToken))?.Id);
+        Assert.Equal(paid.Id, (await directory.QueryPaymentByProviderReferenceAsync("card", paidReference, TestContext.Current.CancellationToken))?.Id);
+    }
+
+    // 決済サービスの通知で結果を受けたあとも取引番号で支払を引けるので、重ねて届いた通知も受ける (結果は最初のまま)
+    [Fact]
+    public async Task RepeatedCallbackKeepsFirstResult()
+    {
+        // Arrange
+        var store = await factory.CreateStoreAsync();
+        using var table = await SignInAsync(store.TableCodes[0]);
+        var (visit, bill) = await CheckoutAsync(store, table);
+        using var anonymous = factory.CreateClient();
+
+        // Act / Assert: 失敗の通知のあとに届いた通知も受け、失敗のままにする
+        var declined = await CreateQrAsync(table, visit, bill.Total);
+        using var failed = await PostCallbackAsync(anonymous, declined.Id, PaymentStatus.Failed);
+        using var failedAgain = await PostCallbackAsync(anonymous, declined.Id, PaymentStatus.Completed);
+        Assert.Equal(HttpStatusCode.NoContent, failed.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, failedAgain.StatusCode);
+        Assert.Equal(PaymentStatus.Failed, (await table.GetAsync<PaymentResponse>($"{ApiRoutes.Payments}/{declined.Id}")).Status);
+
+        // Act / Assert: 払い終えた通知のあとに届いた通知も受け、払い終えたままにする
+        var paid = await CreateQrAsync(table, visit, bill.Total);
+        using var completed = await PostCallbackAsync(anonymous, paid.Id, PaymentStatus.Completed);
+        using var completedAgain = await PostCallbackAsync(anonymous, paid.Id, PaymentStatus.Failed);
+        Assert.Equal(HttpStatusCode.NoContent, completed.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, completedAgain.StatusCode);
+        Assert.Equal(PaymentStatus.Completed, (await table.GetAsync<PaymentResponse>($"{ApiRoutes.Payments}/{paid.Id}")).Status);
+    }
+
+    private static Task<HttpResponseMessage> PostCallbackAsync(HttpClient client, Guid id, PaymentStatus status) =>
+        client.PostAsJsonAsync($"{ApiRoutes.Payments}/callbacks/fake", new PaymentCallbackRequest { ProviderReference = id.ToString("N"), Status = status }, TestDevice.JsonOptions, TestContext.Current.CancellationToken);
+
     private async Task<TestDevice> SignInAsync(string code)
     {
         var device = new TestDevice(factory.CreateClient());
@@ -189,11 +243,14 @@ public sealed class PaymentEndpointsTests : IClassFixture<ServerFactory>
     }
 
     // テーブルの決済端末で払う
-    private static async Task<PaymentResponse> PayByCardAsync(TestDevice table, VisitResponse visit, decimal amount)
+    private static Task<PaymentResponse> PayByCardAsync(TestDevice table, VisitResponse visit, decimal amount) =>
+        SendCardResultAsync(table, visit, amount, PaymentStatus.Completed, Guid.CreateVersion7().ToString("N"));
+
+    private static async Task<PaymentResponse> SendCardResultAsync(TestDevice table, VisitResponse visit, decimal amount, PaymentStatus status, string reference)
     {
         using var created = await table.PostAsync($"{ApiRoutes.Visits}/{visit.Id}/payments", new PaymentCreateRequest { Id = Guid.CreateVersion7(), Method = PaymentMethod.CreditCard, Amount = amount });
         var payment = await TestDevice.ReadAsync<PaymentResponse>(created);
-        using var result = await table.PostAsync($"{ApiRoutes.Payments}/{payment.Id}/result", new PaymentResultRequest { Status = PaymentStatus.Completed, Provider = "card", ProviderReference = Guid.CreateVersion7().ToString("N") });
+        using var result = await table.PostAsync($"{ApiRoutes.Payments}/{payment.Id}/result", new PaymentResultRequest { Status = status, Provider = "card", ProviderReference = reference });
         return await TestDevice.ReadAsync<PaymentResponse>(result);
     }
 }

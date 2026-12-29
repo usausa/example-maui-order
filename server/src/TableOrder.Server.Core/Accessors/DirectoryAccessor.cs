@@ -7,24 +7,24 @@ namespace TableOrder.Server.Core.Accessors;
 [ExecuteConfig(typeof(DataProfile))]
 public sealed partial class DirectoryAccessor
 {
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<DeviceEntity?> QueryDeviceAsync(Guid id, CancellationToken cancellationToken);
 
     // 登録で、同じ鍵の有効な端末を引く (登録し直した端末の前の登録を無効にする。店舗やテナントをまたいで登録し直すこともある)
     [Query]
     public partial ValueTask<List<DeviceEntity>> QueryActiveDeviceListByPublicKeyAsync(string publicKey, CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<DeviceEnrollmentEntity?> QueryEnrollmentByPairingCodeAsync(string pairingCode, CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<DeviceEnrollmentEntity?> QueryEnrollmentByTokenHashAsync(byte[] tokenHash, CancellationToken cancellationToken);
 
     // 決済サービスの結果の通知で、テナントのわからないまま取引番号で支払を引く
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<PaymentEntity?> QueryPaymentByProviderReferenceAsync(string provider, string providerReference, CancellationToken cancellationToken);
 
     // 電子レシートの画面で、テナントのわからないままトークンで電子レシートを引く
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<ReceiptEntity?> QueryReceiptByTokenAsync(string token, CancellationToken cancellationToken);
 }

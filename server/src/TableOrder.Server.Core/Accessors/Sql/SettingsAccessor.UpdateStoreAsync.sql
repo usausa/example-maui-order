@@ -7,7 +7,9 @@ SET
     IssuerName = /*@ issuerName */NULL,
     InvoiceRegistrationNumber = /*@ invoiceRegistrationNumber */NULL,
     Features = /*@ features */'',
-    StaffPinHash = COALESCE(/*@ staffPinHash */NULL, StaffPinHash),
+/*% if (IsNotNull(staffPinHash)) { */
+    StaffPinHash = /*@ staffPinHash */'',
+/*% } */
     SettingsVersion = SettingsVersion + 1,
     UpdatedAt = /*@ now */'',
     Version = Version + 1

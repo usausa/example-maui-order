@@ -6,10 +6,10 @@ namespace TableOrder.Server.Core.Accessors;
 public sealed partial class MenuAccessor
 {
     // 店舗の今のメニュー (店舗の MenuPublicationId が指す公開)
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<MenuPublicationEntity?> QueryCurrentAsync(Guid tenantId, Guid storeId, CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<MenuPublicationEntity?> QueryAsync(Guid tenantId, Guid id, CancellationToken cancellationToken);
 
     // 新しい店舗のメニュー (外部の連携で公開するまでは、ほかの店舗のメニューかサンプルのメニューを写す)

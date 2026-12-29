@@ -10,7 +10,7 @@ public sealed partial class KitchenAccessor
     public partial ValueTask<int> InsertTicketAsync(DbTransaction tx, Guid tenantId, Guid id, Guid storeId, Guid stationId, Guid orderId, Guid visitId, DateTimeOffset now, CancellationToken cancellationToken);
 
     // 店舗のチケット (テーブルの名前と注文の通し番号を足す)
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<KitchenTicketEntity?> QueryTicketAsync(DbTransaction tx, Guid tenantId, Guid storeId, Guid id, CancellationToken cancellationToken);
 
     // 来店の開いているチケット (古い順)

@@ -9,7 +9,7 @@ public sealed partial class AdminUserAccessor
     [Query]
     public partial ValueTask<List<AdminUserSummaryEntity>> QueryListAsync(Guid tenantId, CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<AdminUserSummaryEntity?> QueryAsync(Guid tenantId, Guid id, CancellationToken cancellationToken);
 
     [Query]

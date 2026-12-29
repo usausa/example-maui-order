@@ -10,11 +10,11 @@ public sealed partial class CallAccessor
     public partial ValueTask<int> InsertAsync(DbTransaction tx, Guid tenantId, Guid id, Guid storeId, Guid visitId, string reasonCode, Guid? deviceId, DateTimeOffset now, CancellationToken cancellationToken);
 
     // 店舗の呼び出し (来店の今のテーブルを足す)
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<CallEntity?> QueryAsync(DbTransaction tx, Guid tenantId, Guid storeId, Guid id, CancellationToken cancellationToken);
 
     // 来店の同じ用件の終わっていない呼び出し
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<CallEntity?> QueryOpenByReasonAsync(DbTransaction tx, Guid tenantId, Guid visitId, string reasonCode, CancellationToken cancellationToken);
 
     // 来店の呼び出し (古い順)

@@ -2,8 +2,12 @@ UPDATE
     Payments
 SET
     Status = 'Failed',
-    Provider = COALESCE(/*@ provider */NULL, Provider),
-    ProviderReference = COALESCE(/*@ providerReference */NULL, ProviderReference),
+/*% if (IsNotNull(provider)) { */
+    Provider = /*@ provider */'',
+/*% } */
+/*% if (IsNotNull(providerReference)) { */
+    ProviderReference = /*@ providerReference */'',
+/*% } */
     FailureReason = /*@ reason */NULL,
     UpdatedAt = /*@ now */''
 WHERE

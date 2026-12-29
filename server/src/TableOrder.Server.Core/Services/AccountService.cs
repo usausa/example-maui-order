@@ -73,17 +73,7 @@ public sealed class AccountService
     public async ValueTask<bool> UpdateCredentialAsync(AdminUserEntity user, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
-        var updated = await accountAccessor.UpdateCredentialAsync(
-            user.Id,
-            user.PasswordHash,
-            user.MustChangePassword,
-            user.SecurityStamp,
-            user.TwoFactorEnabled,
-            user.AuthenticatorKey,
-            user.RecoveryCodes,
-            now,
-            user.Version,
-            cancellationToken);
+        var updated = await accountAccessor.UpdateCredentialAsync(user, now, cancellationToken);
         if (updated == 0)
         {
             return false;

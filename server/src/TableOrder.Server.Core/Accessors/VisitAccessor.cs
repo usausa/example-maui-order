@@ -7,18 +7,18 @@ namespace TableOrder.Server.Core.Accessors;
 public sealed partial class VisitAccessor
 {
     // 店舗の来店 (テーブルの名前と注文の合計を足す)
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<VisitEntity?> QueryAsync(Guid tenantId, Guid storeId, Guid id, CancellationToken cancellationToken);
 
     // 書き込みの中で読む (まだコミットしていない変更を見る)
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<VisitEntity?> QueryAsync(DbTransaction tx, Guid tenantId, Guid storeId, Guid id, CancellationToken cancellationToken);
 
     // テーブルの開いている来店 (Open か Paying)
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<VisitEntity?> QueryOpenByTableAsync(Guid tenantId, Guid storeId, Guid tableId, CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<VisitEntity?> QueryOpenByTableAsync(DbTransaction tx, Guid tenantId, Guid storeId, Guid tableId, CancellationToken cancellationToken);
 
     [Execute]

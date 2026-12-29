@@ -9,7 +9,7 @@ public sealed partial class TenantAccessor
     [ExecuteScalar]
     public partial ValueTask<int> CountAsync(CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<TenantEntity?> QueryAsync(Guid id, CancellationToken cancellationToken);
 
     [Query]

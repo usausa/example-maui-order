@@ -14,8 +14,12 @@ SELECT
     S.LastSeenAt
 FROM
     Devices D
-    LEFT JOIN DiningTables T ON T.TenantId = D.TenantId AND T.Id = D.TableId
-    LEFT JOIN DeviceStatuses S ON S.TenantId = D.TenantId AND S.DeviceId = D.Id
+LEFT JOIN DiningTables T ON
+    T.TenantId = D.TenantId
+    AND T.Id = D.TableId
+LEFT JOIN DeviceStatuses S ON
+    S.TenantId = D.TenantId
+    AND S.DeviceId = D.Id
 WHERE
     D.TenantId = /*@ tenantId */''
     AND D.StoreId = /*@ storeId */''

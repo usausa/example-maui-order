@@ -6,7 +6,7 @@ namespace TableOrder.Server.Core.Accessors;
 [ExecuteConfig(typeof(DataProfile))]
 public sealed partial class SettingsAccessor
 {
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<BrandEntity?> QueryBrandAsync(Guid tenantId, CancellationToken cancellationToken);
 
     [Execute]

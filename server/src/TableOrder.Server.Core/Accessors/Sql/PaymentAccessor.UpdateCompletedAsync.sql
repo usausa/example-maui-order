@@ -2,8 +2,12 @@ UPDATE
     Payments
 SET
     Status = 'Completed',
-    Provider = COALESCE(/*@ provider */NULL, Provider),
-    ProviderReference = COALESCE(/*@ providerReference */NULL, ProviderReference),
+/*% if (IsNotNull(provider)) { */
+    Provider = /*@ provider */'',
+/*% } */
+/*% if (IsNotNull(providerReference)) { */
+    ProviderReference = /*@ providerReference */'',
+/*% } */
     CompletedAt = /*@ now */'',
     UpdatedAt = /*@ now */''
 WHERE

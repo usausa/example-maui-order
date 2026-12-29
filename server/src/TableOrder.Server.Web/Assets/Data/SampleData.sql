@@ -9,20 +9,17 @@
 -- スタッフの PIN はデモが 1234、検証用が 5678 (ハッシュは PBKDF2-HMAC-SHA256、100000 回)
 -- 管理画面の利用者のパスワードはどれも tableorder-dev (ハッシュは ASP.NET Core Identity の形式。PBKDF2-HMAC-SHA512、100000 回)
 
-INSERT INTO
-    Tenants (Id, Code, Name, BrandName, LogoImageName, Theme, Status, SuspendedAt, ClosedAt, CreatedAt, UpdatedAt, Version)
+INSERT INTO Tenants (Id, Code, Name, BrandName, LogoImageName, Theme, Status, SuspendedAt, ClosedAt, CreatedAt, UpdatedAt, Version)
 VALUES
     ('00000000-0000-0000-0001-000000000001', 'demo', 'デモ', '{"ja":"バニーズ","en":"Bunny''s"}', 'logo-bunnys.96e5d680.png', NULL, 'Active', NULL, NULL, @now, @now, 1),
     ('00000000-0000-0000-0001-000000000002', 'test', '検証用', '{"ja":"さつき軒","en":"Satsukiken"}', 'logo-satsuki.eaf55532.png', '[{"role":"PrimaryColor","color":"#B32B53"},{"role":"PrimaryPressedColor","color":"#8E2242"},{"role":"OnPrimaryColor","color":"#FFFFFF"},{"role":"PrimaryContainerColor","color":"#F8E0E7"},{"role":"OnPrimaryContainerColor","color":"#6B1A32"},{"role":"SecondaryColor","color":"#1F2E52"},{"role":"SecondaryPressedColor","color":"#33446E"},{"role":"OnSecondaryColor","color":"#FFFFFF"},{"role":"CanvasColor","color":"#F4EFE7"},{"role":"SurfaceVariantColor","color":"#E9E1D5"},{"role":"OnSurfaceColor","color":"#24201C"},{"role":"OnSurfaceVariantColor","color":"#655D53"},{"role":"OutlineColor","color":"#D6CCBE"},{"role":"OutlineVariantColor","color":"#E6DED2"},{"role":"DisabledColor","color":"#E6E0D6"},{"role":"OnDisabledColor","color":"#A0978B"}]', 'Active', NULL, NULL, @now, @now, 1);
 
-INSERT INTO
-    Stores (TenantId, Id, Code, Name, TimeZone, OpenTime, CloseTime, LastOrderTime, OrderingPaused, PausedMessage, TaxRounding, MaxQuantityPerLine, MaxLinesPerOrder, Languages, PaymentMethods, ElectronicReceipt, IssuerName, InvoiceRegistrationNumber, Features, StaffPinHash, SettingsVersion, MenuPublicationId, IsActive, CreatedAt, UpdatedAt, Version)
+INSERT INTO Stores (TenantId, Id, Code, Name, TimeZone, OpenTime, CloseTime, LastOrderTime, OrderingPaused, PausedMessage, TaxRounding, MaxQuantityPerLine, MaxLinesPerOrder, Languages, PaymentMethods, ElectronicReceipt, IssuerName, InvoiceRegistrationNumber, Features, StaffPinHash, SettingsVersion, MenuPublicationId, IsActive, CreatedAt, UpdatedAt, Version)
 VALUES
     ('00000000-0000-0000-0001-000000000001', '00000000-0000-0000-0002-000000000001', '001', '{"ja":"駅前店","en":"Ekimae"}', 'Asia/Tokyo', '05:00', '04:00', NULL, 0, NULL, 'Floor', 9, 20, '["ja","en"]', '["QrCode","CreditCard"]', 1, '株式会社バニーズ', 'T0000000000001', '{}', '{"iterations":100000,"salt":"Wh88not9ak8uHAuajXxuXw==","hash":"+U/ovdh7Hsbwgp7uF330Ww+bi7ps1aHHx4xKWA2a7nI="}', 1, '00000000-0000-0000-0009-000000000001', 1, @now, @now, 1),
     ('00000000-0000-0000-0001-000000000002', '00000000-0000-0000-0002-000000000002', '001', '{"ja":"本店","en":"Main"}', 'Asia/Tokyo', '05:00', '04:00', NULL, 0, NULL, 'Floor', 9, 20, '["ja"]', '["QrCode"]', 1, NULL, NULL, '{"splitPayment":false,"lastOrderNoticeMinutes":15,"finishSeconds":20,"visitOpening":"Table"}', '{"iterations":100000,"salt":"D56NfGtaSTgnFqW0w9Lh8A==","hash":"VOeq8IqoQmFrTDrR5Rjzp79khLLbEz2W4OleYGV8o/M="}', 1, '00000000-0000-0000-0009-000000000002', 1, @now, @now, 1);
 
-INSERT INTO
-    CallReasons (TenantId, StoreId, Code, Name, SortOrder, IsActive)
+INSERT INTO CallReasons (TenantId, StoreId, Code, Name, SortOrder, IsActive)
 VALUES
     ('00000000-0000-0000-0001-000000000001', '00000000-0000-0000-0002-000000000001', 'Staff', '{"ja":"店員を呼ぶ","en":"Call staff"}', 1, 1),
     ('00000000-0000-0000-0001-000000000001', '00000000-0000-0000-0002-000000000001', 'Water', '{"ja":"お水","en":"Water"}', 2, 1),
@@ -34,8 +31,7 @@ VALUES
     ('00000000-0000-0000-0001-000000000002', '00000000-0000-0000-0002-000000000002', 'Staff', '{"ja":"店員を呼ぶ","en":"Call staff"}', 1, 1),
     ('00000000-0000-0000-0001-000000000002', '00000000-0000-0000-0002-000000000002', 'Water', '{"ja":"お水","en":"Water"}', 2, 1);
 
-INSERT INTO
-    DiningTables (TenantId, Id, StoreId, Name, Area, Capacity, SortOrder, IsActive, CreatedAt, UpdatedAt, Version)
+INSERT INTO DiningTables (TenantId, Id, StoreId, Name, Area, Capacity, SortOrder, IsActive, CreatedAt, UpdatedAt, Version)
 VALUES
     ('00000000-0000-0000-0001-000000000001', '00000000-0000-0000-0004-000000000101', '00000000-0000-0000-0002-000000000001', '1', NULL, 4, 1, 1, @now, @now, 1),
     ('00000000-0000-0000-0001-000000000001', '00000000-0000-0000-0004-000000000102', '00000000-0000-0000-0002-000000000001', '2', NULL, 4, 2, 1, @now, @now, 1),
@@ -53,22 +49,25 @@ VALUES
     ('00000000-0000-0000-0001-000000000002', '00000000-0000-0000-0004-000000000202', '00000000-0000-0000-0002-000000000002', '2', NULL, 4, 2, 1, @now, @now, 1);
 
 -- 管理画面の利用者 (運営者、デモの管理者、デモの駅前店の担当、検証用の管理者)
-INSERT INTO
-    AdminUsers (Id, TenantId, Role, Email, NormalizedEmail, Name, PasswordHash, MustChangePassword, SecurityStamp, AccessFailedCount, LockoutEnd, TwoFactorEnabled, AuthenticatorKey, RecoveryCodes, LastSignInAt, IsActive, CreatedAt, UpdatedAt, Version)
+INSERT INTO AdminUsers (Id, TenantId, Role, Email, NormalizedEmail, Name, PasswordHash, MustChangePassword, SecurityStamp, AccessFailedCount, LockoutEnd, TwoFactorEnabled, AuthenticatorKey, RecoveryCodes, LastSignInAt, IsActive, CreatedAt, UpdatedAt, Version)
 VALUES
     ('00000000-0000-0000-000a-000000000001', NULL, 'Operator', 'operator@example.com', 'OPERATOR@EXAMPLE.COM', '運営者', 'AQAAAAIAAYagAAAAEFUZ9G5DSRmc5FDzR7xsq19vaKk8rloDerq0s1WwK+31y5ob6Mc31wcztL3nJ4GV5A==', 0, '90CB62F1964710C209BFB664DA8F57F0', 0, NULL, 0, NULL, NULL, NULL, 1, @now, @now, 1),
     ('00000000-0000-0000-000a-000000000002', '00000000-0000-0000-0001-000000000001', 'TenantAdmin', 'admin@demo.example.com', 'ADMIN@DEMO.EXAMPLE.COM', 'デモの管理者', 'AQAAAAIAAYagAAAAEMU6/lbHyMjfCIJgFT6bHU0k9qzamTPqKjfX+cEKcpKMofHQYbqKhDModxUVduPtRw==', 0, '0097B5B3DADD5486AB23F6EFB6EC866A', 0, NULL, 0, NULL, NULL, NULL, 1, @now, @now, 1),
     ('00000000-0000-0000-000a-000000000003', '00000000-0000-0000-0001-000000000001', 'StoreStaff', 'staff@demo.example.com', 'STAFF@DEMO.EXAMPLE.COM', '駅前店の担当', 'AQAAAAIAAYagAAAAEOiIrAJqa0Gw3UUfrH1BehP5YpUnaSVbG9otTEUNLbk8XEuJdoP4pHqEJ47nyX/4Pw==', 0, '524A3EF53C55B12E1E29023B5DFE3E88', 0, NULL, 0, NULL, NULL, NULL, 1, @now, @now, 1),
     ('00000000-0000-0000-000a-000000000004', '00000000-0000-0000-0001-000000000002', 'TenantAdmin', 'admin@test.example.com', 'ADMIN@TEST.EXAMPLE.COM', '検証用の管理者', 'AQAAAAIAAYagAAAAEGKZrrCAHkZqjnGApTIQxaG6tvv6bsjzn2s/AYVyXTAutKk463G/T7irvDswU7CDHQ==', 0, '57A017DF88CF94D1B9307153917867F8', 0, NULL, 0, NULL, NULL, NULL, 1, @now, @now, 1);
 
-INSERT INTO
-    AdminUserStores (TenantId, UserId, StoreId)
-VALUES
-    ('00000000-0000-0000-0001-000000000001', '00000000-0000-0000-000a-000000000003', '00000000-0000-0000-0002-000000000001');
+INSERT INTO AdminUserStores (
+    TenantId,
+    UserId,
+    StoreId
+) VALUES (
+    '00000000-0000-0000-0001-000000000001',
+    '00000000-0000-0000-000a-000000000003',
+    '00000000-0000-0000-0002-000000000001'
+);
 
 -- 開発で使うペアリングコード (期限を遠くにし、何台でも登録できる。本番のコードは 10 分、1 台)
-INSERT INTO
-    DeviceEnrollments (TenantId, Id, StoreId, Kind, Method, PairingCode, TokenHash, TableId, StationIds, MaxUses, UsedCount, ExpiresAt, CreatedAt, RevokedAt)
+INSERT INTO DeviceEnrollments (TenantId, Id, StoreId, Kind, Method, PairingCode, TokenHash, TableId, StationIds, MaxUses, UsedCount, ExpiresAt, CreatedAt, RevokedAt)
 VALUES
     ('00000000-0000-0000-0001-000000000001', '00000000-0000-0000-0007-000000000001', '00000000-0000-0000-0002-000000000001', 'Table', 'PairingCode', '100001', NULL, '00000000-0000-0000-0004-000000000101', NULL, 1000, 0, '9999-12-31 00:00:00.0000000', @now, NULL),
     ('00000000-0000-0000-0001-000000000001', '00000000-0000-0000-0007-000000000002', '00000000-0000-0000-0002-000000000001', 'Table', 'PairingCode', '100002', NULL, '00000000-0000-0000-0004-000000000102', NULL, 1000, 0, '9999-12-31 00:00:00.0000000', @now, NULL),
@@ -80,21 +79,18 @@ VALUES
     ('00000000-0000-0000-0001-000000000002', '00000000-0000-0000-0007-000000000008', '00000000-0000-0000-0002-000000000002', 'Hall', 'PairingCode', '200101', NULL, NULL, NULL, 1000, 0, '9999-12-31 00:00:00.0000000', @now, NULL),
     ('00000000-0000-0000-0001-000000000002', '00000000-0000-0000-0007-000000000009', '00000000-0000-0000-0002-000000000002', 'Kitchen', 'PairingCode', '200201', NULL, NULL, '["0000005b-0000-0000-0000-000000000002","0000005c-0000-0000-0000-000000000002","0000005d-0000-0000-0000-000000000002"]', 1000, 0, '9999-12-31 00:00:00.0000000', @now, NULL);
 
-INSERT INTO
-    MenuPublications (TenantId, Id, StoreId, MenuVersion, Content, PublishedAt, ApiClientId)
+INSERT INTO MenuPublications (TenantId, Id, StoreId, MenuVersion, Content, PublishedAt, ApiClientId)
 VALUES
     ('00000000-0000-0000-0001-000000000001', '00000000-0000-0000-0009-000000000001', '00000000-0000-0000-0002-000000000001', @menuVersion, @menuContent, @now, NULL),
     ('00000000-0000-0000-0001-000000000002', '00000000-0000-0000-0009-000000000002', '00000000-0000-0000-0002-000000000002', @washokuMenuVersion, @washokuMenuContent, @now, NULL);
 
 -- パンケーキは売り切れ、サーロインステーキは残り 3 点 (駅前店だけ)
-INSERT INTO
-    Stocks (TenantId, StoreId, TargetId, TargetKind, Status, Remaining, UpdatedAt)
+INSERT INTO Stocks (TenantId, StoreId, TargetId, TargetKind, Status, Remaining, UpdatedAt)
 VALUES
     ('00000000-0000-0000-0001-000000000001', '00000000-0000-0000-0002-000000000001', '00000fa2-0000-0000-0000-000000000000', 'Item', 'SoldOut', NULL, @now),
     ('00000000-0000-0000-0001-000000000001', '00000000-0000-0000-0002-000000000001', '000003ec-0000-0000-0000-000000000000', 'Item', 'Limited', 3, @now);
 
-INSERT INTO
-    EventSequences (TenantId, StoreId, LastSeq)
+INSERT INTO EventSequences (TenantId, StoreId, LastSeq)
 VALUES
     ('00000000-0000-0000-0001-000000000001', '00000000-0000-0000-0002-000000000001', 0),
     ('00000000-0000-0000-0001-000000000002', '00000000-0000-0000-0002-000000000002', 0);

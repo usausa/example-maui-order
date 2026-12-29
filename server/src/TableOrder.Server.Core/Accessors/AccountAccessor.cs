@@ -7,10 +7,10 @@ namespace TableOrder.Server.Core.Accessors;
 [ExecuteConfig(typeof(DataProfile))]
 public sealed partial class AccountAccessor
 {
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<AdminUserEntity?> QueryAsync(Guid id, CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<AdminUserEntity?> QueryByNormalizedEmailAsync(string normalizedEmail, CancellationToken cancellationToken);
 
     [Query]
@@ -24,7 +24,7 @@ public sealed partial class AccountAccessor
 
     // 読んだときの版のときだけ書く (0 件ならほかで替えたので書かない)。間違えた回数と止める時刻は別に書く
     [Execute]
-    public partial ValueTask<int> UpdateCredentialAsync(Guid id, string passwordHash, bool mustChangePassword, string securityStamp, bool twoFactorEnabled, string? authenticatorKey, string? recoveryCodes, DateTimeOffset now, int version, CancellationToken cancellationToken);
+    public partial ValueTask<int> UpdateCredentialAsync(AdminUserEntity user, DateTimeOffset now, CancellationToken cancellationToken);
 
     // サインインの失敗を数える。版を見ずに 1 文で足して、足したあとの数を返す (同時に間違えたサインインを数え漏らさない)
     [ExecuteScalar]
@@ -53,7 +53,7 @@ public sealed partial class AccountAccessor
     [Query]
     public partial ValueTask<List<AdminUserSummaryEntity>> QueryOperatorListAsync(CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<AdminUserSummaryEntity?> QueryOperatorAsync(Guid id, CancellationToken cancellationToken);
 
     [Execute]

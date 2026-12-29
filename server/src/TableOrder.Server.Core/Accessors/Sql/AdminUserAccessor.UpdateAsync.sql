@@ -3,7 +3,9 @@ UPDATE
 SET
     Role = /*@ role */'TenantAdmin',
     Name = /*@ name */'',
-    SecurityStamp = COALESCE(/*@ securityStamp */NULL, SecurityStamp),
+/*% if (IsNotNull(securityStamp)) { */
+    SecurityStamp = /*@ securityStamp */'',
+/*% } */
     UpdatedAt = /*@ now */'',
     Version = Version + 1
 WHERE

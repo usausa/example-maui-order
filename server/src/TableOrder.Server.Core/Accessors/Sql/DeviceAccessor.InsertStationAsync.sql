@@ -1,4 +1,9 @@
-INSERT INTO
-    DeviceStations (TenantId, DeviceId, StationId)
-VALUES
-    (/*@ tenantId */'', /*@ deviceId */'', /*@ stationId */'')
+INSERT INTO DeviceStations (
+    TenantId,
+    DeviceId,
+    StationId
+) VALUES (
+    /*@ tenantId */'',
+    /*@ deviceId */'',
+    /*@ stationId */''
+)
