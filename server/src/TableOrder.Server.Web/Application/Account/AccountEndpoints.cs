@@ -10,13 +10,18 @@ public static class AccountEndpoints
     {
         app.MapPost(AccountPaths.SignOut, static async Task<Results<BadRequest, RedirectHttpResult>> (HttpContext context, SignInManager<AdminUserEntity> signInManager) =>
             {
-                // 本文を読まない経路は印の不正で止まらないので、確かめた結果 (UseAntiforgery が入れる) を見る
-                if (context.Features.Get<IAntiforgeryValidationFeature>() is { IsValid: false })
+                // 別のタブでサインアウトした後は、印がサインイン中のものなので、確かめずにサインインの画面へ移る
+                if (context.User.Identity is { IsAuthenticated: true })
                 {
-                    return TypedResults.BadRequest();
+                    // 本文を読まない経路は印の不正で止まらないので、確かめた結果 (UseAntiforgery が入れる) を見る
+                    if (context.Features.Get<IAntiforgeryValidationFeature>() is { IsValid: false })
+                    {
+                        return TypedResults.BadRequest();
+                    }
+
+                    await signInManager.SignOutAsync();
                 }
 
-                await signInManager.SignOutAsync();
                 return TypedResults.LocalRedirect("~" + AccountPaths.SignIn);
             })
             .WithMetadata(new RequireAntiforgeryTokenAttribute())

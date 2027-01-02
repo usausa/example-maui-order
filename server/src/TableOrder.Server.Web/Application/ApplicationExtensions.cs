@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
@@ -138,14 +139,23 @@ public static class ApplicationExtensions
         builder.Services.AddScoped<CspNonce>();
 
         // XForward
-        builder.Services.Configure<ForwardedHeadersOptions>(static options =>
+        builder.Services.AddOptions<ForwardedHeadersOptions>().Configure<ForwardedHeadersSetting>(static (options, setting) =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.ForwardLimit = setting.ForwardLimit;
+            foreach (var network in setting.KnownNetworks)
+            {
+                options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+            }
 
-            // 転送ヘッダーを、ローカルのネットワークとプロキシに限らずに受け付ける (前に置くロードバランサのアドレスは決まっていない)
-            options.KnownIPNetworks.Clear();
-            options.KnownProxies.Clear();
+            foreach (var proxy in setting.KnownProxies)
+            {
+                options.KnownProxies.Add(IPAddress.Parse(proxy));
+            }
         });
+
+        // Kestrel
+        builder.Services.Configure<KestrelServerOptions>(static options => options.AddServerHeader = false);
 
         return builder;
     }
@@ -224,12 +234,15 @@ public static class ApplicationExtensions
                 b.UseStatusCodePages();
             });
 
-        // Page: error page
+        // Page: error page and not found page
         app.UseWhen(
             static context => !context.Request.Path.StartsWithSegments(ApiRoutes.Root, StringComparison.OrdinalIgnoreCase),
             static b =>
             {
                 b.UseExceptionHandler("/error", createScopeForErrors: true);
+                b.UseWhen(
+                    static context => HttpMethods.IsGet(context.Request.Method),
+                    static g => g.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
             });
 
         return app;
@@ -707,6 +720,7 @@ public static class ApplicationExtensions
         builder.Services.AddSetting<SimulationSetting>("Simulation");
         builder.Services.AddSetting<CompressionSetting>("Compression");
         builder.Services.AddSetting<CspSetting>("Csp");
+        builder.Services.AddSetting<ForwardedHeadersSetting>("ForwardedHeaders");
         builder.Services.AddSetting<LogSetting>("Log");
         builder.Services.AddSetting<TelemetrySetting>("Telemetry");
 
@@ -825,11 +839,13 @@ public static class ApplicationExtensions
         app.MapFallback(ApiRoutes.Root + "/{**path}", static () => TypedResults.Problem(statusCode: StatusCodes.Status404NotFound));
 
         // Health
-        app.MapHealthChecks(HealthEndpointPath);
+        app.MapHealthChecks(HealthEndpointPath)
+            .DisableHttpMetrics();
         app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
         {
             Predicate = static r => r.Tags.Contains("live")
-        });
+        })
+            .DisableHttpMetrics();
 
         return app;
     }

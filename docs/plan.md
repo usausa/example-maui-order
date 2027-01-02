@@ -491,7 +491,7 @@ USB デバッグは EMM のポリシーで止め、自前の Device Owner では
 | 部分 | AWS のサービス | 内容 |
 | --- | --- | --- |
 | サーバ | Amazon ECS (AWS Fargate)。台数を負荷で増減する | REST、SignalR、管理画面、キッチン端末の配信 |
-| ロードバランサ | Application Load Balancer | TLS を終える。WebSocket (SignalR) を通し、管理画面 (Blazor Server) は同じタスクに寄せる |
+| ロードバランサ | Application Load Balancer | TLS を終える。WebSocket (SignalR) を通し、管理画面 (Blazor Server) は同じタスクに寄せる。サーバの `ForwardedHeaders:KnownNetworks` に、置くサブネットの CIDR を書く |
 | データベース | Amazon RDS (エンジンは PostgreSQL が候補。複数の AZ に置く) | 今の SQLite の表を移す ([database.md](database.md)) |
 | 共有のキャッシュ | Amazon ElastiCache (Valkey / Redis 互換) | トークンのリクエストの `jti`、レート制限 |
 | 秘密の値 | AWS Secrets Manager | データベースの接続、トークンの署名の鍵、Webhook の鍵 |

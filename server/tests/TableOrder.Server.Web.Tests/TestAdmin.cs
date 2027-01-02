@@ -30,11 +30,9 @@ public sealed partial class TestAdmin : IDisposable
     // 画面 (path) を読んで、その画面のフォーム (formName。Blazor のフォームでなければ空) を送る (送り先が画面と違うときは action)
     public async Task<HttpResponseMessage> PostFormAsync(string path, string formName, IReadOnlyDictionary<string, string> fields, string? action = null)
     {
-        var page = await Client.GetStringAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
-        var token = TokenPattern().Match(page).Groups[1].Value;
         var values = new Dictionary<string, string>(fields)
         {
-            ["__RequestVerificationToken"] = WebUtility.HtmlDecode(token)
+            ["__RequestVerificationToken"] = await ReadTokenAsync(path)
         };
         if (formName.Length > 0)
         {
@@ -43,6 +41,20 @@ public sealed partial class TestAdmin : IDisposable
 
         using var content = new FormUrlEncodedContent(values);
         return await Client.PostAsync(new Uri(action ?? path, UriKind.Relative), content, TestContext.Current.CancellationToken);
+    }
+
+    // 画面のフォームの偽造防止の値を読む
+    public async Task<string> ReadTokenAsync(string path)
+    {
+        var page = await Client.GetStringAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken);
+        return WebUtility.HtmlDecode(TokenPattern().Match(page).Groups[1].Value);
+    }
+
+    // 先に読んだ偽造防止の値だけを送る (開いたままの別のタブの代わり)
+    public async Task<HttpResponseMessage> PostTokenAsync(string path, string token)
+    {
+        using var content = new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token });
+        return await Client.PostAsync(new Uri(path, UriKind.Relative), content, TestContext.Current.CancellationToken);
     }
 
     // 移る先の経路とクエリ (画面の移動は絶対の URL、サインアウトは相対の URL で返る)

@@ -33,6 +33,22 @@ public sealed class AccountPagesTests : IClassFixture<ServerFactory>
         Assert.Equal("/account/sign-in?ReturnUrl=%2Fdevices", TestAdmin.LocationOf(response));
     }
 
+    // 知らない URL は、404 のまま「見つかりません」の画面を返す (サインインしていなくても)
+    [Fact]
+    public async Task UnknownPageShowsNotFoundPage()
+    {
+        // Arrange
+        using var admin = new TestAdmin(factory);
+
+        // Act
+        using var response = await admin.GetAsync("/nope");
+        var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("ページが見つかりません", WebUtility.HtmlDecode(content), StringComparison.Ordinal);
+    }
+
     // サンプルの利用者でサインインすると、戻る先に移って管理画面を開ける
     [Fact]
     public async Task SignInOpensAdminPages()
@@ -384,6 +400,27 @@ public sealed class AccountPagesTests : IClassFixture<ServerFactory>
         Assert.Equal("/account/sign-in", TestAdmin.LocationOf(signOut));
         using var page = await admin.GetAsync("/");
         Assert.Equal(HttpStatusCode.Redirect, page.StatusCode);
+    }
+
+    // 別のタブでサインアウトした後のサインアウトも、サインインの画面に移る
+    [Fact]
+    public async Task SignOutAfterSignOutReturnsToSignIn()
+    {
+        // Arrange
+        using var admin = new TestAdmin(factory);
+        var email = await factory.CreateAdminUserAsync(AdminRole.Operator, null);
+        using var signIn = await admin.SignInAsync(email, ServerFactory.AdminPassword);
+        var token = await admin.ReadTokenAsync("/account");
+        using var first = await admin.PostTokenAsync("/account/sign-out", token);
+
+        // Act
+        using var second = await admin.PostTokenAsync("/account/sign-out", token);
+
+        // Assert
+        Assert.Equal("/account/sign-in", TestAdmin.LocationOf(first));
+        Assert.Equal(HttpStatusCode.Redirect, second.StatusCode);
+        Assert.Equal("/account/sign-in", TestAdmin.LocationOf(second));
+        Assert.False(second.Headers.Contains("Set-Cookie"));
     }
 
     // サインアウトは、ほかのサイトからの要求 (偽造防止の値がない) を受けない

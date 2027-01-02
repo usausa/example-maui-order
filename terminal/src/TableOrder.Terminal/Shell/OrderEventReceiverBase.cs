@@ -3,7 +3,7 @@ namespace TableOrder.Terminal.Shell;
 using TableOrder.Terminal.Components;
 
 // 注文サーバの通知の受け口の土台。通知を受けて重複を捨て、操作の途中 (Busy) と遷移の間は待ち、終わってから届いた順に各アプリの扱い (ApplyAsync) に渡す
-// 端末が使えなくなったとき (無効化、テナントの停止)、管理画面で端末を替えたとき、EMM が接続先を替えたとき、通知を追いかけられなくなったときは、起動からやり直すように知らせる (NotifyRestartAsync)
+// 端末が使えなくなったとき (無効化、テナントの停止)、管理画面で端末を替えたとき、EMM が接続先を替えたとき、通知を追いかけられなくなったとき、通知の扱いに失敗したときは、起動からやり直すように知らせる (NotifyRestartAsync)
 public abstract class OrderEventReceiverBase
 {
     private readonly ILogger log;
@@ -253,39 +253,49 @@ public abstract class OrderEventReceiverBase
         {
             while (!busyState.IsBusy && !Navigator.Executing)
             {
-                // 起動で読み直すので、待っている通知は捨てる
-                // 表示中の画面が受けない (起動の途中、端末の設定) ときは印を残して待ち、受ける画面に移ってから知らせる
-                // (起動の途中に届いた端末の変更を捨てると、前に読んだ設定とトークンのまま進む)
-                if (restartRequested || restartDenied)
+                var restarting = restartRequested || restartDenied;
+                try
                 {
-                    if (!AcceptsRestart)
+                    // 起動で読み直すので、待っている通知は捨てる
+                    // 表示中の画面が受けない (起動の途中、端末の設定) ときは印を残して待ち、受ける画面に移ってから知らせる
+                    // (起動の途中に届いた端末の変更を捨てると、前に読んだ設定とトークンのまま進む)
+                    if (restarting)
+                    {
+                        if (!AcceptsRestart)
+                        {
+                            break;
+                        }
+
+                        restartRequested = false;
+                        restartDenied = false;
+                        drainPending = false;
+                        pending.Clear();
+                        await NotifyRestartAsync().ConfigureAwait(true);
+                        continue;
+                    }
+
+                    if (pending.TryDequeue(out var e))
+                    {
+                        await ApplyAsync(e).ConfigureAwait(true);
+                        drainPending = true;
+                        continue;
+                    }
+
+                    if (!drainPending)
                     {
                         break;
                     }
 
-                    restartRequested = false;
-                    restartDenied = false;
+                    // 知らせている間に届いた通知は、続けて扱う
                     drainPending = false;
-                    pending.Clear();
-                    await NotifyRestartAsync().ConfigureAwait(true);
-                    continue;
+                    await OnDrainedAsync().ConfigureAwait(true);
                 }
-
-                if (pending.TryDequeue(out var e))
+                catch (Exception ex) when (!restarting)
                 {
-                    await ApplyAsync(e).ConfigureAwait(true);
-                    drainPending = true;
-                    continue;
+                    // 扱いかけの通知は戻せないので、起動からやり直して今の状態を再取得する
+                    log.WarnEventDeliveryFailed(ex);
+                    RequestRestart();
                 }
-
-                if (!drainPending)
-                {
-                    break;
-                }
-
-                // 知らせている間に届いた通知は、続けて扱う
-                drainPending = false;
-                await OnDrainedAsync().ConfigureAwait(true);
             }
         }
         finally
